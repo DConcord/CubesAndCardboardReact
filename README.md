@@ -34,17 +34,27 @@ Tests use a fake API and fake sign-in. They never contact sandbox, dev or prod: 
 
 npx playwright install chromium (once per computer)
 
-Sandbox: npm run e2e:login (once; repeat only if the saved login stops working), then npm run e2e
+Sandbox: npm run e2e
+
+- First sign in once with npm run e2e:login (admin). Repeat only if the saved login stops working.
+- npm run e2e:permissions checks that the API refuses players who try admin actions. It also needs npm run e2e:login:player (player), and must not run at the same time as npm run e2e.
 
 Dev: npm run e2e:dev (asks you to sign in every time)
 
 These use the real site and API. Run them after deploying to that environment.
 
-- Sign in with an account in the admin and player groups. Paste the emailed link into the window the command opens.
-- The sandbox login is saved in e2e/.auth/ and is ignored by git. Treat it like a password. Failure traces in test-results/ can contain login tokens too.
+- The admin account must be in the admin and player groups. The player account must be in the player group only. Paste the emailed link into the window the command opens.
+- The sandbox logins are saved in e2e/.auth/ and are ignored by git. Treat them like passwords. Failure traces in test-results/ can contain login tokens too.
 - Tests create their own events, labeled [E2E ...], and remove them even when a test fails. They stop before writing if anyone else would be emailed.
+- The profile tests change the last name and email alerts of the signed-in sandbox account, then restore them. They never run on dev.
 - Dev uses real accounts, so its login is revoked and deleted after each run. If a dev run is interrupted, run: npx playwright test --project=dev-logout
-- Never add prod: these tests write data.
+- Never run these on prod: they write data.
+
+### Prod check
+
+npm run smoke:prod
+
+Run it after every prod deploy. It is signed out and view-only, so it needs no login and changes nothing. It does not replace signing in for a quick look.
 
 ## Build and Deploy to S3
 

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { APIRequestContext, Browser, expect, Page, request } from "@playwright/test";
-import { ENVIRONMENTS, EnvName, journalFile, readUser, sessionFile, User, writePrivateFile } from "./environments";
+import { ENVIRONMENTS, EnvName, journalFile, readUser, Role, sessionFile, User, writePrivateFile } from "./environments";
 import type { ExistingGameKnightEvent } from "../src/types/Events";
 import type { AllEmailAlertPreferences, PlayersGroups } from "../src/types/Players";
 
@@ -24,12 +24,14 @@ export async function openSignedIn(env: EnvName, page: Page, path = "/"): Promis
 
 /** Direct access to the API, used for safety checks, verification and cleanup. */
 export class TestApi {
-  private constructor(private http: APIRequestContext, readonly user: User, readonly journal: Journal) {}
+  private constructor(readonly http: APIRequestContext, readonly user: User, readonly journal: Journal) {}
 
-  static async connect(env: EnvName, browser: Browser) {
+  static async connect(env: EnvName, browser: Browser, role: Role = "admin") {
     const { url } = ENVIRONMENTS[env];
-    if (!fs.existsSync(sessionFile(env))) throw new Error("No saved session: run `npm run e2e:login`");
-    const page = await browser.newPage({ storageState: sessionFile(env), baseURL: url });
+    const session = sessionFile(env, role);
+    if (!fs.existsSync(session))
+      throw new Error(`No saved session: run \`npm run e2e:login${role === "admin" ? "" : `:${role}`}\``);
+    const page = await browser.newPage({ storageState: session, baseURL: url });
     try {
       const user = await openSignedIn(env, page);
       const http = await request.newContext({
@@ -61,6 +63,47 @@ export class TestApi {
     const event = (await this.allEvents()).find(({ event_id }) => event_id === id);
     if (!event) throw new Error(`Event ${id} not found`);
     return event;
+  }
+
+  /** Creates an event directly, for tests that are not about the event form. */
+  async createEvent(event: Partial<ExistingGameKnightEvent> & Pick<ExistingGameKnightEvent, "game" | "date" | "host">) {
+    const response = await this.http.post("/api/event", {
+      data: {
+        event_type: "GameKnight",
+        format: "Open",
+        organizer: "",
+        attending: [],
+        not_attending: [],
+        player_pool: [], // the API recalculates this for open events
+        ...event,
+      },
+    });
+    expect(response.ok(), `Create: ${response.status()} ${await response.text()}`).toBe(true);
+    const id = (await this.allEvents()).find(({ game }) => game === event.game)!.event_id;
+    this.journal.add(id);
+    return id;
+  }
+
+  /**
+   * RSVP changes trigger alert emails, and these environments can contain real people.
+   * Stops the run if anyone but the test accounts would be emailed; returns a host who would not be.
+   */
+  async quietHost(testAccounts = [this.user.id]) {
+    const alerts = await this.alerts();
+    const others = [...alerts.rsvp_all, ...alerts.rsvp_all_debug].filter((id) => !testAccounts.includes(id));
+    expect(others, "Stopped: these other players would be emailed about test RSVPs").toEqual([]);
+    const { Groups } = await this.players();
+    const host = Groups.host.find((id) => !testAccounts.includes(id) && !alerts.rsvp_hosted.includes(id));
+    if (!host) throw new Error("Stopped: every other host would be emailed about test RSVPs");
+    return host;
+  }
+
+  /** Days with no event, starting about two months out, as datetime-local values. */
+  async unusedDates() {
+    const used = new Set((await this.allEvents()).map(({ date }) => date.slice(0, 10)));
+    return Array.from({ length: 60 }, (_, i) => new Date(Date.now() + (60 + i) * 86_400_000).toISOString().slice(0, 10))
+      .filter((day) => !used.has(day))
+      .map((day) => `${day}T18:00`);
   }
 
   /** Deletes the events in the journal, plus any other event carrying the test label. */

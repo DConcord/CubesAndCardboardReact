@@ -19,9 +19,12 @@
     "dev:test": "vite --mode test",
     "test:watch": "vitest",
     "e2e:login": "playwright test --project=sandbox-login",
+    "e2e:login:player": "playwright test --project=sandbox-player-login",
     "e2e": "playwright test --project=sandbox",
+    "e2e:permissions": "playwright test --project=sandbox-permissions --no-deps",
     "typecheck:e2e": "tsc -p e2e",
-    "e2e:dev": "playwright test --project=dev"
+    "e2e:dev": "playwright test --project=dev",
+    "smoke:prod": "playwright test --project=prod-smoke"
   },
   "dependencies": {
     "@mdi/js": "^7.4.47",

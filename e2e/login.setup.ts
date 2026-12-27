@@ -4,12 +4,12 @@ import { expect, test } from "./test";
 const MINUTES = 20;
 
 // A person signs in; the session is saved for the tests.
-test("sign in by hand", async ({ page, context, env }) => {
+test("sign in by hand", async ({ page, context, env, role }) => {
   test.setTimeout((MINUTES + 1) * 60_000);
   await page.goto("/");
   console.log(`
   In the browser window that just opened:
-    1. Click "Sign In" and enter the email of your ${env} admin account.
+    1. Click "Sign In" and enter the email of your ${env} ${role === "admin" ? "admin account" : "PLAYER-ONLY test account"}.
     2. Copy the sign-in link from the email and paste it into THAT window's address bar.
   Waiting up to ${MINUTES} minutes...
 `);
@@ -29,9 +29,11 @@ test("sign in by hand", async ({ page, context, env }) => {
     )
     .toBe(true);
 
-  expect(user!.groups, "This account must be in the admin and player groups").toEqual(
-    expect.arrayContaining(["admin", "player"])
-  );
+  if (role === "admin")
+    expect(user!.groups, "This account must be in the admin and player groups").toEqual(
+      expect.arrayContaining(["admin", "player"])
+    );
+  else expect(user!.groups, "This account must be in the player group only").toEqual(["player"]);
 
   // Dismiss the passkey suggestion so it cannot cover buttons during tests
   await page.goto("/");
@@ -40,6 +42,6 @@ test("sign in by hand", async ({ page, context, env }) => {
   if (await suggestion.waitFor({ timeout: 6_000 }).then(() => true, () => false))
     await suggestion.getByText("close", { exact: true }).click();
 
-  writePrivateFile(sessionFile(env), JSON.stringify(await context.storageState()));
+  writePrivateFile(sessionFile(env, role), JSON.stringify(await context.storageState()));
   console.log(`  Signed in as ${user!.name}. Session saved.\n`);
 });
