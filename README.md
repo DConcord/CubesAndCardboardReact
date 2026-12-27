@@ -12,11 +12,19 @@ run a local webserver on http://localhost:8080
 
 npm run dev
 
-npm run test
+npm run dev:test
 
 npm run sandbox
 
 Toggle VITE_API_URL in ./src/env/.env.development
+
+## Automated tests
+
+npm run test (run once)
+
+npm run test:watch (re-run on save)
+
+Tests use a fake API and fake sign-in. They never contact sandbox, dev or prod: any request without a fake response fails the test.
 
 ## Build and Deploy to S3
 
