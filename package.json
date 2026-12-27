@@ -14,7 +14,10 @@
     "deploy-dev": "tsc && vite build --mode development && npx s3-spa-upload dist cnc-game-knights-frontend-dev && date",
     "deploy-sandbox": "tsc && vite build --mode sandbox && npx s3-spa-upload dist cnc-game-knights-frontend-sandbox && date",
     "dev:test": "vite --mode test",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "e2e:login": "playwright test --project=login --headed",
+    "e2e": "playwright test --project=sandbox",
+    "typecheck:e2e": "tsc -p e2e"
   },
   "dependencies": {
     "@mdi/js": "^7.4.47",
@@ -33,6 +36,7 @@
   },
   "devDependencies": {
     "@modyfi/vite-plugin-yaml": "^1.1.0",
+    "@playwright/test": "^1.66.1",
     "@tanstack/react-query-devtools": "5.84.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
