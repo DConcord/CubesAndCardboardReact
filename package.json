@@ -15,9 +15,10 @@
     "deploy-sandbox": "tsc && vite build --mode sandbox && npx s3-spa-upload dist cnc-game-knights-frontend-sandbox && date",
     "dev:test": "vite --mode test",
     "test:watch": "vitest",
-    "e2e:login": "playwright test --project=login --headed",
+    "e2e:login": "playwright test --project=sandbox-login",
     "e2e": "playwright test --project=sandbox",
-    "typecheck:e2e": "tsc -p e2e"
+    "typecheck:e2e": "tsc -p e2e",
+    "e2e:dev": "playwright test --project=dev"
   },
   "dependencies": {
     "@mdi/js": "^7.4.47",

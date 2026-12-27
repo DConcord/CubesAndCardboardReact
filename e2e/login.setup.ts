@@ -1,15 +1,15 @@
-import { expect, test } from "@playwright/test";
-import { readUser, SANDBOX_URL, SESSION_FILE, User, writePrivateFile } from "./sandbox";
+import { ENVIRONMENTS, readUser, sessionFile, User, writePrivateFile } from "./environments";
+import { expect, test } from "./test";
 
 const MINUTES = 20;
 
-// Run with `npm run e2e:login`. A person signs in; the session is saved for the sandbox tests.
-test("sign in to sandbox by hand", async ({ page, context }) => {
+// A person signs in; the session is saved for the tests.
+test("sign in by hand", async ({ page, context, env }) => {
   test.setTimeout((MINUTES + 1) * 60_000);
   await page.goto("/");
   console.log(`
   In the browser window that just opened:
-    1. Click "Sign In" and enter the email of your sandbox admin account.
+    1. Click "Sign In" and enter the email of your ${env} admin account.
     2. Copy the sign-in link from the email and paste it into THAT window's address bar.
   Waiting up to ${MINUTES} minutes...
 `);
@@ -19,7 +19,10 @@ test("sign in to sandbox by hand", async ({ page, context }) => {
     .poll(
       async () => {
         const { origins } = await context.storageState();
-        user = readUser(origins.find(({ origin }) => origin === SANDBOX_URL)?.localStorage ?? []);
+        user = readUser(
+          env,
+          origins.find(({ origin }) => origin === ENVIRONMENTS[env].url)?.localStorage ?? []
+        );
         return !!user;
       },
       { timeout: MINUTES * 60_000, intervals: [2_000], message: "No sign-in was completed" }
@@ -37,6 +40,6 @@ test("sign in to sandbox by hand", async ({ page, context }) => {
   if (await suggestion.waitFor({ timeout: 6_000 }).then(() => true, () => false))
     await suggestion.getByText("close", { exact: true }).click();
 
-  writePrivateFile(SESSION_FILE, JSON.stringify(await context.storageState()));
-  console.log(`  Signed in as ${user!.name}. Session saved; you can now run: npm run e2e\n`);
+  writePrivateFile(sessionFile(env), JSON.stringify(await context.storageState()));
+  console.log(`  Signed in as ${user!.name}. Session saved.\n`);
 });

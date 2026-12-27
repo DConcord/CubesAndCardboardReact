@@ -1,20 +1,21 @@
-import { expect, Page, test } from "@playwright/test";
 import { openSignedIn } from "./api";
+import { ENVIRONMENTS } from "./environments";
+import { expect, Page, test } from "./test";
 
 // Read-only: each page loads its real content while signed in.
-const pages: { path: string; check: (page: Page, userName: string) => Promise<void> }[] = [
+const pages: { path: string; check: (page: Page, userName: string, suffix: string) => Promise<void> }[] = [
   {
     path: "/",
-    check: async (page) => {
-      await expect(page.getByRole("heading", { name: "Upcoming Events - SANDBOX" })).toBeVisible();
+    check: async (page, _userName, suffix) => {
+      await expect(page.getByRole("heading", { name: `Upcoming Events - ${suffix}` })).toBeVisible();
       await page.getByRole("button", { name: "Previous Events" }).click();
       await expect(page.locator(".accordion-button", { hasText: /^\d{4} Events/ }).first()).toBeVisible();
     },
   },
   {
     path: "/players",
-    check: async (page, userName) => {
-      await expect(page.getByRole("heading", { name: "Manage Players - SANDBOX" })).toBeVisible();
+    check: async (page, userName, suffix) => {
+      await expect(page.getByRole("heading", { name: `Manage Players - ${suffix}` })).toBeVisible();
       await expect(page.getByRole("table").getByText(userName).first()).toBeVisible();
     },
   },
@@ -42,7 +43,7 @@ const pages: { path: string; check: (page: Page, userName: string) => Promise<vo
 ];
 
 for (const { path, check } of pages) {
-  test(`${path} loads`, async ({ page }) => {
+  test(`${path} loads`, async ({ page, env }) => {
     const problems: string[] = [];
     page.on("pageerror", (error) => problems.push(`Page error: ${error.message}`));
     page.on("response", (response) => {
@@ -50,8 +51,8 @@ for (const { path, check } of pages) {
       if (response.status() >= 400 && (pathname.startsWith("/api/") || pathname.endsWith(".json")))
         problems.push(`${response.status()} from ${pathname}`);
     });
-    const user = await openSignedIn(page, path);
-    await check(page, user.name);
+    const user = await openSignedIn(env, page, path);
+    await check(page, user.name, ENVIRONMENTS[env].titleSuffix);
     await page.waitForLoadState("networkidle");
     await expect(page.getByText(/^Error (Loading|Retreiving|Fetching)/)).toHaveCount(0);
     expect(problems).toEqual([]);

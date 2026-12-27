@@ -1,26 +1,29 @@
-import { expect, Locator, Page, test } from "@playwright/test";
-import { journal, LABEL, openSignedIn, SandboxApi, snapshot } from "./api";
+import { LABEL, openSignedIn, snapshot, TestApi } from "./api";
+import { EnvName } from "./environments";
+import { expect, Locator, Page, test } from "./test";
 import { formatIsoDate } from "../src/utilities";
 
-// One event is taken through its whole life in the real sandbox, using the real UI.
+// One event is taken through its whole life in a real environment, using the real UI.
 // Self-cleaning: only events created here are changed, and afterAll removes them even when a test fails.
 test.describe.configure({ mode: "serial" });
 
 const run = `${LABEL}${Date.now().toString(36)}]`;
-const BGG_ID = 1406; // its image is already in sandbox, so nothing is fetched from BoardGameGeek
+const BGG_ID = 1406; // its image is already in sandbox and dev, so nothing is fetched from BoardGameGeek
 
-let api: SandboxApi;
+let target: EnvName;
+let api: TestApi;
 let before: ReturnType<typeof snapshot> | undefined;
 let hostId: string;
 let dates: string[]; // unused days about two months out, as datetime-local values
 let originalId: string;
 let cloneId: string;
 
-test.beforeAll(async ({ browser }) => {
-  api = await SandboxApi.connect(browser);
+test.beforeAll(async ({ browser, env }) => {
+  target = env;
+  api = await TestApi.connect(env, browser);
   const { user } = api;
 
-  // RSVP changes trigger alert emails, and sandbox can contain real people
+  // RSVP changes trigger alert emails, and both environments can contain real people
   const alerts = await api.alerts();
   const others = [...alerts.rsvp_all, ...alerts.rsvp_all_debug].filter((id) => id !== user.id);
   expect(others, "Stopped: these other players would be emailed about test RSVPs").toEqual([]);
@@ -29,7 +32,7 @@ test.beforeAll(async ({ browser }) => {
   if (!host) throw new Error("Stopped: every other host would be emailed about test RSVPs");
   hostId = host;
 
-  await api.removeTestEvents(journal.read()); // left by an interrupted run
+  await api.removeTestEvents(); // left by an interrupted run
   const events = await api.allEvents();
   before = snapshot(events);
 
@@ -43,8 +46,8 @@ test.afterAll(async () => {
   if (!api) return;
   try {
     if (!before) return; // stopped before anything was written
-    await api.removeTestEvents(journal.read());
-    expect(snapshot(await api.allEvents()), "Existing sandbox events changed during the run").toEqual(before);
+    await api.removeTestEvents();
+    expect(snapshot(await api.allEvents()), "Existing events changed during the run").toEqual(before);
   } finally {
     await api.close();
   }
@@ -80,7 +83,7 @@ async function submit(page: Page, buttonName: string) {
 
 /** Opens the event whose card shows `cardText`, edits the form, and saves. */
 async function modify(page: Page, cardText: string, edit: (form: Locator) => Promise<void>) {
-  await openSignedIn(page);
+  await openSignedIn(target, page);
   await card(page, cardText).getByRole("button", { name: "Modify" }).click();
   await edit(dialog(page));
   await submit(page, "Update Event");
@@ -94,13 +97,13 @@ async function idOf(game: string) {
       message: `"${game}" was not saved`,
     })
     .toBeTruthy();
-  journal.add(id!);
+  api.journal.add(id!);
   return id!;
 }
 
 test("create", async ({ page }) => {
   const game = `${run} Original`;
-  await openSignedIn(page);
+  await openSignedIn(target, page);
   await page.getByRole("button", { name: "Create Event" }).click();
   const form = dialog(page);
   await field.host(form).selectOption(hostId);
@@ -175,7 +178,7 @@ test("change game to TBD and back", async ({ page }) => {
 });
 
 test("clone", async ({ page }) => {
-  await openSignedIn(page);
+  await openSignedIn(target, page);
   await card(page, `${run} Renamed`).getByRole("button", { name: "Clone" }).click();
   const form = dialog(page);
   await field.game(form).fill(`${run} Clone`);
@@ -189,7 +192,7 @@ test("clone", async ({ page }) => {
 });
 
 test("RSVP yes, no, then clear", async ({ page }) => {
-  await openSignedIn(page);
+  await openSignedIn(target, page);
   const event = card(page, `${run} Clone`);
   const yes = event.getByRole("button", { name: "Yes", exact: true });
   const no = event.getByRole("button", { name: "No", exact: true });
@@ -230,7 +233,7 @@ test("final scores", async ({ page }) => {
 });
 
 test("delete", async ({ page }) => {
-  await openSignedIn(page);
+  await openSignedIn(target, page);
   for (const game of [`${run} Clone`, `${run} Renamed`]) {
     await card(page, game).getByRole("button", { name: "Delete" }).click();
     const confirm = dialog(page).getByRole("button", { name: "Delete" });

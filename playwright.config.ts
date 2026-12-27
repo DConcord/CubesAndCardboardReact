@@ -1,7 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
-import { SANDBOX_URL, SESSION_FILE } from "./e2e/sandbox";
+import { ENVIRONMENTS, EnvName, sessionFile } from "./e2e/environments";
 
-export default defineConfig({
+const sandbox = { env: "sandbox", baseURL: ENVIRONMENTS.sandbox.url } as const;
+const dev = { env: "dev", baseURL: ENVIRONMENTS.dev.url } as const;
+
+export default defineConfig<{}, { env: EnvName }>({
   testDir: "./e2e",
   workers: 2, // the read-only page tests run beside the event tests, which stay in order in one file
   retries: 0, // a retry could hide a real failure and leave extra events behind
@@ -10,17 +13,27 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     ...devices["Desktop Chrome"],
-    baseURL: SANDBOX_URL,
     viewport: { width: 1400, height: 1000 },
     timezoneId: "America/Denver",
     actionTimeout: 20_000,
   },
   projects: [
-    { name: "login", testMatch: "login.setup.ts" },
+    // Sandbox: sign in once with `npm run e2e:login`, then reuse the saved session
+    { name: "sandbox-login", testMatch: "login.setup.ts", use: { ...sandbox, headless: false } },
     {
       name: "sandbox",
       testMatch: "*.spec.ts",
-      use: { storageState: SESSION_FILE, trace: "retain-on-failure", screenshot: "only-on-failure" },
+      use: { ...sandbox, storageState: sessionFile("sandbox"), trace: "retain-on-failure", screenshot: "only-on-failure" },
     },
+
+    // Dev: sign in for every run. No traces, because they would contain the login of a real account
+    { name: "dev-login", testMatch: "login.setup.ts", use: { ...dev, headless: false }, teardown: "dev-logout" },
+    {
+      name: "dev",
+      testMatch: "*.spec.ts",
+      dependencies: ["dev-login"],
+      use: { ...dev, storageState: sessionFile("dev"), screenshot: "only-on-failure" },
+    },
+    { name: "dev-logout", testMatch: "logout.teardown.ts", use: dev },
   ],
 });
