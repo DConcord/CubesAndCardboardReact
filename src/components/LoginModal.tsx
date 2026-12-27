@@ -62,7 +62,7 @@ const LoginModal = ({ onLogin }: Props) => {
   }
 
   const showFido2AuthOption = !!Passwordless.configure().fido2;
-  const lastUser = lastSignedInUsers!.at(0);
+  const lastUser = lastSignedInUsers![0];
   const user =
     newUsername && showSignInOptionsForUser === "NEW_USER"
       ? {

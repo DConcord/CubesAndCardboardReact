@@ -7,6 +7,10 @@ export default defineConfig({
   plugins: [
     react(),
   ],
+  build: {
+    // Vite 8 defaults to 2023 browsers; keep the wider range Vite 5 used so older phones still work
+    target: ["es2020", "chrome87", "edge88", "firefox78", "safari14"],
+  },
   css: {
     preprocessorOptions: {
       scss: {
