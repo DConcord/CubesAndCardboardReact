@@ -24,4 +24,7 @@ dist-ssr
 *.sln
 *.sw?
 
-package-lock.json
+# Sandbox browser tests. The session and traces contain login tokens.
+e2e/.auth/
+test-results/
+playwright-report/

@@ -1,0 +1,39 @@
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
+import { GameKnightEvent } from "../types/Events";
+import { playersGroups } from "./fixtures";
+
+export const API = "https://api.test.invalid";
+
+export const server = setupServer(
+  http.get(`${API}/players_groups.json`, () => HttpResponse.json(playersGroups)),
+  http.get(`${API}/game_tutorials.json`, () => HttpResponse.json({})),
+  http.get(`${API}/events.json`, () => HttpResponse.json([])),
+  http.get(`${API}/api/events`, () => HttpResponse.json([]))
+);
+
+export function serveEvents(events: GameKnightEvent[]) {
+  server.use(
+    http.get(`${API}/events.json`, () => HttpResponse.json(events)),
+    http.get(`${API}/api/events`, () => HttpResponse.json(events))
+  );
+}
+
+export type CapturedRequest = { method: string; query: Record<string, string>; body: any };
+
+/** Records every write to `path` and answers with `status`. */
+export function captureWrites(path: "event" | "event/rsvp", status = 200, message = "ok") {
+  const requests: CapturedRequest[] = [];
+  server.use(
+    http.all(`${API}/api/${path}`, async ({ request }) => {
+      const text = await request.text();
+      requests.push({
+        method: request.method,
+        query: Object.fromEntries(new URL(request.url).searchParams),
+        body: text ? JSON.parse(text) : undefined,
+      });
+      return HttpResponse.json({ message }, { status });
+    })
+  );
+  return requests;
+}
