@@ -17,7 +17,7 @@
   "dependencies": {
     "@mdi/js": "^7.4.47",
     "@mdi/react": "^1.6.1",
-    "@tanstack/react-query": "^5.56.2",
+    "@tanstack/react-query": "5.84.1",
     "amazon-cognito-passwordless-auth": "^0.14.2",
     "axios": "^1.7.7",
     "bootstrap": "^5.3.3",
@@ -31,7 +31,7 @@
   },
   "devDependencies": {
     "@modyfi/vite-plugin-yaml": "^1.1.0",
-    "@tanstack/react-query-devtools": "^5.58.0",
+    "@tanstack/react-query-devtools": "5.84.1",
     "@types/js-yaml": "^4.0.9",
     "@types/lodash": "^4.17.9",
     "@types/react": "^18.3.10",
