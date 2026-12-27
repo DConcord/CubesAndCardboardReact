@@ -10,6 +10,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
+    globalSetup: "./scripts/contract.mjs",
     setupFiles: "./src/test/setup.ts",
     restoreMocks: true,
     env: {

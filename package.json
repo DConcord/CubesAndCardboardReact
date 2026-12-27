@@ -24,7 +24,8 @@
     "e2e:permissions": "playwright test --project=sandbox-permissions --no-deps",
     "typecheck:e2e": "tsc -p e2e",
     "e2e:dev": "playwright test --project=dev",
-    "smoke:prod": "playwright test --project=prod-smoke"
+    "smoke:prod": "playwright test --project=prod-smoke",
+    "contract:update": "node scripts/update-contract.mjs"
   },
   "dependencies": {
     "@mdi/js": "^7.4.47",
