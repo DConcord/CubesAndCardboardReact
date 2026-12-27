@@ -18,7 +18,7 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
 import { Passwordless } from "amazon-cognito-passwordless-auth";
 import { PasswordlessContextProvider } from "amazon-cognito-passwordless-auth/react";
-import { RouterProvider } from "react-router-dom";
+import { RouterProvider } from "react-router/dom";
 
 Passwordless.configure({
   clientId: import.meta.env.VITE_AUTH_CLIENT_ID,

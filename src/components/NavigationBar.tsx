@@ -10,7 +10,7 @@ import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
 import { usePasswordless } from "amazon-cognito-passwordless-auth/react";
 
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet } from "react-router";
 
 import { THEME, initTheme, setTheme, resetTheme } from "./Theme";
 import LoginModal from "./LoginModal";
@@ -21,10 +21,10 @@ const ManagePlayerModal = lazy(() => import("./Players").then((module) => ({ def
 import { useQueryClient } from "@tanstack/react-query";
 
 initTheme();
-import Icon from "@mdi/react";
+import Icon from "./Icon";
 import { mdiThemeLightDark, mdiWeatherNight, mdiBrightnessAuto, mdiWeatherSunny, mdiAccount } from "@mdi/js";
 
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 
 export default function NavigationBar() {
   const [showLogin, setShowLogin] = useState(false);

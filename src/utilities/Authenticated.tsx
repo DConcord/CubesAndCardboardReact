@@ -1,15 +1,9 @@
 import React from "react";
 import { usePasswordless } from "amazon-cognito-passwordless-auth/react";
 
-import { Navigate } from "react-router-dom";
+import { Navigate } from "react-router";
 
-import { CognitoAccessTokenPayload, CognitoIdTokenPayload } from "amazon-cognito-passwordless-auth/jwt-model";
-
-type TokensParsed = {
-  idToken: CognitoIdTokenPayload;
-  accessToken: CognitoAccessTokenPayload;
-  expireAt: Date;
-};
+type TokensParsed = NonNullable<ReturnType<typeof usePasswordless>["tokensParsed"]>;
 
 interface AuthenticatedProps {
   children: React.ReactNode;

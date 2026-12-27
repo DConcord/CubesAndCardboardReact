@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-// import ViteYaml from '@modyfi/vite-plugin-yaml';
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -8,6 +7,15 @@ export default defineConfig({
   plugins: [
     react(),
   ],
+  css: {
+    preprocessorOptions: {
+      scss: {
+        // Bootstrap 5 still relies on Sass features that Sass 3 will remove, so stay on Sass 1
+        quietDeps: true,
+        silenceDeprecations: ["import"],
+      },
+    },
+  },
   server: {
     port: 8080
   },

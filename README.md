@@ -2,7 +2,7 @@
 
 ## Init
 
-Latest version of Node.JS recommended
+Node.js 22.13 or later (22 LTS), or 24 and later
 
 npm install
 

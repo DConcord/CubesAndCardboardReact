@@ -17,7 +17,7 @@ import ListGroup from "react-bootstrap/ListGroup";
 import Image from "react-bootstrap/Image";
 import Container from "react-bootstrap/Container";
 
-import Icon from "@mdi/react";
+import Icon from "./Icon";
 import { mdiMagnify, mdiClose, mdiPlus } from "@mdi/js";
 
 import { usePasswordless } from "amazon-cognito-passwordless-auth/react";
