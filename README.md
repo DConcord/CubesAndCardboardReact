@@ -18,6 +18,10 @@ npm run sandbox
 
 Toggle VITE_API_URL in ./src/env/.env.development
 
+## Branches
+
+Never push directly to the main branch (currently named `master`). Every change reaches it through a pull request from `dev`.
+
 ## Automated tests
 
 npm run test (run once)
