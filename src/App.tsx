@@ -7,7 +7,7 @@ const GameTutorials = React.lazy(() => import("./components/GameTutorials"));
 const Players = React.lazy(() => import("./components/Players"));
 const Logs = React.lazy(() => import("./components/Logs"));
 
-import { Route, createBrowserRouter, createRoutesFromElements } from "react-router-dom";
+import { Route, createBrowserRouter, createRoutesFromElements } from "react-router";
 
 export const router = createBrowserRouter(
   createRoutesFromElements(

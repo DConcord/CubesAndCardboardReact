@@ -13,7 +13,7 @@ import InputGroup from "react-bootstrap/InputGroup";
 import ListGroup from "react-bootstrap/ListGroup";
 import Image from "react-bootstrap/Image";
 
-import Icon from "@mdi/react";
+import Icon from "./Icon";
 import { mdiMagnify, mdiClose } from "@mdi/js";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";

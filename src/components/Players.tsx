@@ -1,8 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from "react";
-// import { useNavigate } from "react-router-dom";
+// import { useNavigate } from "react-router";
 import { usePasswordless } from "amazon-cognito-passwordless-auth/react";
 
-// import Icon from "@mdi/react";
 // import { mdiRefresh, mdiClose, mdiCheck } from "@mdi/js";
 const TransferProdPlayersModal = lazy(() => import("./TransferProdPlayers"));
 

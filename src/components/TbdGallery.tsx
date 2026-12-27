@@ -5,7 +5,7 @@ import Col from "react-bootstrap/Col";
 import Button from "react-bootstrap/Button";
 import Container from "react-bootstrap/Container";
 
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 
 export default function TbdGallery() {
   const navigate = useNavigate();

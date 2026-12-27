@@ -1,4 +1,4 @@
-@import "../node_modules/bootstrap/scss/functions";
+@import "bootstrap/scss/functions";
 // @import "node_modules/bootstrap/scss/variables";
 /* make the customizations */
 // $theme-colors: (
@@ -65,7 +65,7 @@ $grid-breakpoints: (
 // @import "../node_modules/bootstrap/scss/grid";
 
 /* import bootstrap to set changes */
-@import "../node_modules/bootstrap/scss/bootstrap";
+@import "bootstrap/scss/bootstrap";
 
 // // @import "../node_modules/bootstrap/scss/themeprovider";
 // @import "../node_modules/bootstrap/scss/buttons";

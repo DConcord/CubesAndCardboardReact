@@ -8,11 +8,16 @@ export const LABEL = "[E2E ";
 
 /** Opens a page and waits until the app has restored (and if needed renewed) the saved login. */
 export async function openSignedIn(env: EnvName, page: Page, path = "/"): Promise<User> {
-  await page.goto(path);
+  // Start at the home page: while the app renews an expired token, protected pages redirect there
+  await page.goto("/");
   await expect(
     page.getByText(/^Hello, /),
     "Not signed in. The saved session may have expired: run `npm run e2e:login`"
   ).toBeVisible();
+  if (path !== "/") {
+    await page.goto(path);
+    await expect(page.getByText(/^Hello, /)).toBeVisible();
+  }
   const items = await page.evaluate(() => Object.entries(localStorage).map(([name, value]) => ({ name, value })));
   return readUser(env, items)!;
 }
