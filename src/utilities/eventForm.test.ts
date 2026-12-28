@@ -24,6 +24,7 @@ describe("isEventFormValid", () => {
 
   it.each<[string, Partial<GameKnightEvent>]>([
     ["the placeholder date", { date: "placeholder" }],
+    ["a cleared date", { date: "" }],
     ["a host outside the host group", { host: Casey }],
     ["no host", { host: "" }],
     ["a blank game", { game: "" }],
@@ -83,6 +84,11 @@ describe("buildEventPayload", () => {
       not_attending: [Casey],
       migrated: true,
     });
+  });
+
+  it("sends only the score fields the API accepts", () => {
+    const form = makeEvent({ finalScore: [{ place: 1, player: Blake, score: "9", old_field: "x" }] as any });
+    expect(buildEventPayload(form, "Modify").finalScore).toEqual([{ place: 1, player: Blake, score: "9" }]);
   });
 
   it("turns an unreadable place into 0", () => {

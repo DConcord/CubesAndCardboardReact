@@ -32,7 +32,7 @@ Tests use a fake API and fake sign-in. They never contact sandbox, dev or prod: 
 
 ### API contract
 
-The tests check event requests against swagger.yaml from CubesAndCardboardAPI, so React and the API cannot drift apart unnoticed. Only the API commit is stored here, in contract/source.json. The tests download the contract at that commit and cache it in contract/.cache, so the first run after a pin change needs internet access.
+The tests check every API request they make against swagger.yaml from CubesAndCardboardAPI, so React and the API cannot drift apart unnoticed. Only the API commit is stored here, in contract/source.json. The tests download the contract at that commit and cache it in contract/.cache, so the first run after a pin change needs internet access.
 
 To move the pin to the latest API dev branch and see what changed:
 
@@ -42,7 +42,7 @@ To use another version, add it: npm run contract:update -- (tag, branch or commi
 
 Then run the tests and commit contract/source.json.
 
-Deploy a new API field before React starts sending it: the API rejects fields it does not know. RSVPs are not checked yet, because swagger.yaml does not describe their body correctly.
+Deploy a new API field before React starts sending it: the API rejects fields it does not know.
 
 ### Browser tests (sandbox and dev)
 

@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { GameKnightEvent } from "../types/Events";
-import { contractProblems } from "./contract";
+import { contractProblems, queryProblems } from "./contract";
 import { playersGroups } from "./fixtures";
 
 export const API = "https://api.test.invalid";
@@ -24,8 +24,15 @@ export type CapturedRequest = { method: string; query: Record<string, string>; b
 
 /** Requests the real API would reject. setup.ts fails any test that sends one. */
 export const rejectedByContract: string[] = [];
+server.events.on("request:start", ({ request: { method, url, headers } }) => {
+  const { pathname, searchParams } = new URL(url);
+  if (!pathname.startsWith("/api/")) return; // public files, read straight from S3
+  rejectedByContract.push(...queryProblems(method, pathname.slice("/api/".length), Object.fromEntries(searchParams)));
+  if (["POST", "PUT"].includes(method) && !headers.get("Content-Type")?.startsWith("application/json"))
+    rejectedByContract.push(`${method} ${pathname} must be sent as application/json`);
+});
 
-type WritePath = "event" | "event/rsvp" | "player" | "player/self" | "alerts/player";
+type WritePath = "event" | "event/rsvp" | "player" | "player/self" | "players/import" | "alerts/player" | "gametutorial";
 
 /** Records every write to `path`, checks it against the API contract, and answers with `status` and `reply`. */
 export function captureWrites(path: WritePath, status = 200, reply: string | object = "ok") {

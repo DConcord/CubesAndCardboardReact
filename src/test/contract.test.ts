@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GameKnightEvent, ManagedEventTask } from "../types/Events";
 import { buildEventPayload } from "../utilities/eventForm";
-import { contractProblems } from "./contract";
+import { contractProblems, queryProblems } from "./contract";
 import { makeEvent, PAST, PLAYERS } from "./fixtures";
 
 describe("The pinned contract", () => {
@@ -15,7 +15,38 @@ describe("The pinned contract", () => {
       "PUT /event /finalScore/0/place must be integer",
     ]);
     expect(contractProblems("PUT", "event", { ...event, host: undefined })).toHaveLength(1);
+    for (const date of ["", "tomorrow", "2026-06-20T18:00:00DEFAULT"])
+      expect(contractProblems("PUT", "event", { ...event, date })).toHaveLength(1);
+    for (const date of ["2026-06-20T18:00", "2026-06-20T18:00:00-06:00"])
+      expect(contractProblems("PUT", "event", { ...event, date })).toEqual([]);
   });
+});
+
+// The real requests are checked in RsvpFooter.test.tsx. These prove that a bad one would be caught
+describe("RSVP requests the API rejects", () => {
+  const rsvp = { event_id: makeEvent().event_id, user_id: PLAYERS.Casey, rsvp: "attending" };
+  const bad: [string, Record<string, string>][] = [
+    ["an unknown answer", { ...rsvp, rsvp: "maybe" }],
+    ["a missing answer", { event_id: rsvp.event_id, user_id: rsvp.user_id }],
+    ["an extra field", { ...rsvp, surprise: "1" }],
+    ["an ID that is not a UUID", { ...rsvp, user_id: "Casey" }],
+  ];
+
+  it("accepts a correct one", () => {
+    expect(contractProblems("POST", "event/rsvp", rsvp)).toEqual([]);
+    expect(queryProblems("DELETE", "event/rsvp", rsvp)).toEqual([]);
+  });
+  it.each(bad)("adding with %s", (_name, sent) =>
+    expect(contractProblems("POST", "event/rsvp", sent)).toHaveLength(1)
+  );
+  it.each(bad)("removing with %s", (_name, sent) =>
+    expect(queryProblems("DELETE", "event/rsvp", sent)).toHaveLength(1)
+  );
+});
+
+it("follows references to shared schemas", () => {
+  expect(contractProblems("POST", "players/import", [PLAYERS.Casey])).toEqual([]);
+  expect(contractProblems("POST", "players/import", [1])).toHaveLength(1);
 });
 
 describe("Event requests the API accepts", () => {

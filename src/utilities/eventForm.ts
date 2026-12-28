@@ -8,6 +8,7 @@ import { PlayerNameDict, PlayersDict } from "../types/Players";
 export function isEventFormValid(form: GameKnightEvent, hosts: string[], defaultDate: string) {
   return (
     hosts.includes(form.host) &&
+    !!form.date &&
     form.date !== defaultDate &&
     form.game !== "" &&
     form.game !== undefined &&
@@ -70,8 +71,12 @@ export function buildEventPayload(
     body.migrated = true;
   }
 
-  // Old events stored places as strings
+  // Old events stored places as strings. The API rejects any other field
   if (form.finalScore)
-    body.finalScore = form.finalScore.map((entry) => ({ ...entry, place: parseInt(String(entry.place)) || 0 }));
+    body.finalScore = form.finalScore.map(({ place, player, score }) => ({
+      place: parseInt(String(place)) || 0,
+      player,
+      score,
+    }));
   return body;
 }

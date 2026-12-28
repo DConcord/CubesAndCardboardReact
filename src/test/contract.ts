@@ -8,17 +8,42 @@ declare module "vitest" {
   }
 }
 
-// Checks request bodies against the API's own rules, at the commit pinned in contract/source.json.
-type Operation = { requestBody?: { content: { "application/json": { schema: object } } } };
-const { paths } = yaml.load(inject("swagger")) as { paths: Record<string, Record<string, Operation>> };
+// Checks requests against the API's own rules, at the commit pinned in contract/source.json.
+type Operation = {
+  parameters?: { name: string; in: string; required?: boolean; schema: object }[];
+  requestBody?: { content: { "application/json": { schema: object } } };
+};
+const swagger = yaml.load(inject("swagger")) as { paths: Record<string, Record<string, Operation>> };
+const { paths } = swagger;
 
-// The contract calls `date` a date, but the app sends date-times and the API accepts them
-const ajv = new Ajv({ strict: false, allErrors: true, validateFormats: false });
+const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const options = { strict: false, allErrors: true, formats: { uuid, email: true } } as const;
+const ajv = new Ajv(options);
+ajv.addSchema(swagger, "swagger"); // the whole file, so a schema can use $ref to another part of it
+const queryAjv = new Ajv({ ...options, coerceTypes: true }); // query values always arrive as text
 
-/** What the API would reject, or undefined if the contract does not describe this request's body. */
+/** What the API would reject in the query. A name the contract does not list is a problem too. */
+export function queryProblems(method: string, path: string, query: Record<string, string>): string[] {
+  const operation = paths[`/${path}`]?.[method.toLowerCase()];
+  if (!operation) return [`${method} /${path} is not in the contract`];
+  const known = (operation.parameters ?? []).filter((parameter) => parameter.in === "query");
+  const problem = (name: string, reason: string) => `${method} /${path} query ${name} ${reason}`;
+  return [
+    ...Object.keys(query)
+      .filter((name) => !known.some((parameter) => parameter.name === name))
+      .map((name) => problem(name, "is not in the contract")),
+    ...known.flatMap(({ name, required, schema }) => {
+      if (!(name in query)) return required ? [problem(name, "is missing")] : [];
+      return queryAjv.validate(schema, query[name]) ? [] : [problem(name, queryAjv.errors![0].message!)];
+    }),
+  ];
+}
+
+/** What the API would reject in the body, or undefined if the contract does not describe one. */
 export function contractProblems(method: string, path: string, body: unknown): string[] | undefined {
-  const schema = paths[`/${path}`]?.[method.toLowerCase()]?.requestBody?.content["application/json"].schema;
-  if (!schema) return undefined;
+  if (!paths[`/${path}`]?.[method.toLowerCase()]?.requestBody) return undefined;
+  const route = `~1${path.replaceAll("/", "~1")}/${method.toLowerCase()}`;
+  const schema = { $ref: `swagger#/paths/${route}/requestBody/content/application~1json/schema` };
   const sent = JSON.parse(JSON.stringify(body)); // drops undefined fields, as a real request does
   if (ajv.validate(schema, sent)) return [];
   return ajv.errors!.map(
