@@ -1,13 +1,15 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { signInAs } from "../test/auth";
 import { makeEvent, PAST, PLAYERS } from "../test/fixtures";
 import { renderWithProviders } from "../test/render";
-import { captureWrites, serveEvents } from "../test/server";
+import { API, captureWrites, server, serveEvents } from "../test/server";
 import { GameKnightEvent, ManagedEventTask, tbd_pics } from "../types/Events";
 import ManageEventModal from "./EventManagement";
 
 const { Avery, Blake, Casey } = PLAYERS;
+const newId = expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 
 function openForm(task: ManagedEventTask, event?: GameKnightEvent) {
   const close = vi.fn();
@@ -44,6 +46,7 @@ describe("Create", () => {
     const { tbd_pic, ...body } = requests[0].body;
     expect(requests[0].method).toBe("POST");
     expect(body).toEqual({
+      event_id: newId,
       event_type: "GameKnight",
       date: "2026-06-20T18:00",
       host: Blake,
@@ -132,11 +135,46 @@ describe("Modify", () => {
 });
 
 describe("Clone", () => {
-  it("creates a new event with POST, without the original ID or refresh_image", async () => {
+  it("creates a new event with POST, with its own ID and without refresh_image", async () => {
     const { event_id, refresh_image, ...rest } = makeEvent({ refresh_image: true });
     const { method, body } = await saveUnchanged("Clone", { event_id, refresh_image, ...rest });
     expect(method).toBe("POST");
-    expect(body).toEqual(rest);
+    expect(body).toEqual({ ...rest, event_id: newId });
+    expect(body.event_id).not.toBe(event_id);
+  });
+
+  it("uses a different ID each time the form is opened", async () => {
+    const first = await saveUnchanged("Clone", makeEvent());
+    cleanup();
+    const second = await saveUnchanged("Clone", makeEvent());
+    expect(second.body.event_id).not.toBe(first.body.event_id);
+  });
+});
+
+describe("When a new event's save fails", () => {
+  beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => {}));
+
+  it("reuses the same ID when saved again, so there is never a second event", async () => {
+    const requests = captureWrites("event", 502, "Internal server error");
+    const { user, close } = openForm("Clone", makeEvent());
+    await user.click(submitButton("Create Event"));
+    expect(await screen.findByText("Create Event Failed")).toBeInTheDocument();
+    await waitFor(() => expect(submitButton("Create Event")).toBeEnabled());
+    await user.click(submitButton("Create Event"));
+    await waitFor(() => expect(requests).toHaveLength(2));
+    expect(requests[1].body).toEqual(requests[0].body);
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it("says so if the event was saved anyway", async () => {
+    const requests = captureWrites("event", 502, "Internal server error");
+    server.use(
+      http.get(`${API}/api/events`, () => HttpResponse.json(requests.map(({ body }) => body))) // it was saved
+    );
+    const { user, close } = openForm("Clone", makeEvent());
+    await user.click(submitButton("Create Event"));
+    expect(await screen.findByText(/This event was already saved/)).toBeInTheDocument();
+    expect(close).not.toHaveBeenCalled();
   });
 });
 

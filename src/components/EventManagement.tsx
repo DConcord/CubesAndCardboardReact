@@ -24,6 +24,7 @@ import { usePasswordless } from "amazon-cognito-passwordless-auth/react";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  fetchEventsApi,
   fetchEventsApiOptions,
   apiClient,
   fetchGameSearchOptions,
@@ -32,7 +33,15 @@ import {
 import { authenticated } from "../utilities/Authenticated";
 
 import { formatIsoDate } from "../utilities";
-import { tbd_pics, GameSearch } from "../types/Events";
+import {
+  buildEventPayload,
+  findDuplicates,
+  isEventFormValid,
+  isFinalScoreValid,
+  newEventId,
+  pickTbdPic,
+} from "../utilities/eventForm";
+import { GameSearch } from "../types/Events";
 import { PlayerNameDict } from "../types/Players";
 import { ManagedEventTask, GameKnightEvent } from "../types/Events";
 
@@ -86,14 +95,7 @@ export default function ManageEventModal({ close, task, gameKnightEvent }: Manag
     }
   });
   function validateEventForm() {
-    return (
-      hosts.includes(eventForm.host) &&
-      eventForm.date !== today_6p_local &&
-      eventForm.game !== "" &&
-      eventForm.game !== undefined &&
-      !(eventForm.format === "Reserved" && (!eventForm.total_spots || eventForm.total_spots < 2)) &&
-      !(eventForm.game !== "TBD" && (eventForm.bgg_id == 0 || eventForm.bgg_id == undefined))
-    );
+    return isEventFormValid(eventForm, hosts, today_6p_local);
   }
 
   const [deleteNotConfirmed, setDeleteNotConfirmed] = useState(true);
@@ -218,56 +220,24 @@ export default function ManageEventModal({ close, task, gameKnightEvent }: Manag
       setErrorMsg(`Delete Event failed`);
     },
   });
+  // The API refuses an ID that exists, so saving a new event again after a lost reply cannot create a second one
+  const isNewEvent = task === "Create" || task === "Clone";
+  const [newId] = useState(newEventId);
+  async function newEventWasSaved(date: string) {
+    try {
+      const events = await fetchEventsApi({ dateGte: date.slice(0, 10) });
+      return events.some(({ event_id }) => event_id === newId);
+    } catch {
+      return false;
+    }
+  }
   const manageEventMutation = useMutation({
-    mutationFn: async ({ body, method }: { body: GameKnightEvent; method: string }) => {
-      if (task == "Clone") delete body.event_id;
-      if (body.total_spots == null) body.total_spots = undefined;
-      if (body.bgg_id == null) body.bgg_id = undefined;
-      if (body.game === "TBD" && (body.bgg_id || eventForm.bgg_id === 0)) body.bgg_id = undefined;
-      if (body.game === "TBD") body.pic_url = undefined;
-      if (body.game === "TBD" || task !== "Modify") body.refresh_image = undefined;
-      if (body.game == "TBD" && eventForm && eventForm.tbd_pic && task !== "Clone") {
-        body.tbd_pic = eventForm.tbd_pic;
-      } else if (body.game == "TBD" && (!body.tbd_pic || body.tbd_pic == "")) {
-        const eventsQuery = await queryClient.ensureQueryData(fetchEventsApiOptions());
-        const active_tbd_pics = eventsQuery
-          .filter((game_event) => game_event.game == "TBD" && game_event.tbd_pic && game_event.tbd_pic != "" && true)
-          .map((game_event) => game_event.tbd_pic);
-        let available_tbd_pics = tbd_pics.filter((n) => !active_tbd_pics.includes(n));
-        body.tbd_pic = available_tbd_pics[~~(Math.random() * available_tbd_pics.length)];
-      } else if (body.game !== "TBD" && body.tbd_pic) body.tbd_pic = "";
-
-      if (task == "Migrate") {
-        let new_attending = [];
-        for (let name of body.attending) {
-          if (name in playerNameDict) new_attending.push(playerNameDict[name]);
-        }
-        console.log({ attending: body.attending, new_attending: new_attending });
-        body.attending = new_attending;
-
-        let new_not_attending = [];
-        for (let name of body.not_attending) {
-          if (name in playerNameDict) new_not_attending.push(playerNameDict[name]);
-        }
-        console.log({ not_attending: body.not_attending, new_not_attending: new_not_attending });
-        body.not_attending = new_not_attending;
-
-        console.log({ host: body.host, new_host: playerNameDict[body.host] });
-        body.host = playerNameDict[body.host];
-
-        if (body.organizer && body.organizer != undefined) {
-          console.log({ organizer: body.organizer, new_organizer: playerNameDict[body.organizer] });
-          body.organizer = playerNameDict[body.organizer];
-        }
-        body.migrated = true;
-        console.log(body);
-      }
-
-      if (body.finalScore) {
-        body.finalScore = body.finalScore.map((entry) => ({
-          ...entry,
-          place: parseInt(String(entry.place)) || 0,
-        }));
+    mutationFn: async ({ form, method }: { form: GameKnightEvent; method: string }) => {
+      const body = buildEventPayload(form, task, playerNameDict);
+      if (isNewEvent) body.event_id = newId;
+      if (body.game === "TBD" && !body.tbd_pic) {
+        const events = await queryClient.ensureQueryData(fetchEventsApiOptions());
+        body.tbd_pic = pickTbdPic(events.filter(({ game }) => game === "TBD").map(({ tbd_pic }) => tbd_pic));
       }
 
       const response = await apiClient({
@@ -282,9 +252,14 @@ export default function ManageEventModal({ close, task, gameKnightEvent }: Manag
       await queryClient.refetchQueries(fetchEventsApiOptions());
       close();
     },
-    onError: (error) => {
-      setErrorMsg(`${task === "Clone" ? "Create" : task} Event Failed`);
+    onError: async (error, { form }) => {
       console.error(error);
+      if (isNewEvent && (await newEventWasSaved(form.date))) {
+        setErrorMsg("This event was already saved. Close this form and check it before making changes.");
+        queryClient.invalidateQueries({ queryKey: ["events"] });
+      } else {
+        setErrorMsg(`${task === "Clone" ? "Create" : task} Event Failed`);
+      }
     },
   });
 
@@ -317,7 +292,7 @@ export default function ManageEventModal({ close, task, gameKnightEvent }: Manag
     if (task == "Delete") {
       deleteEventMutation.mutate();
     } else {
-      manageEventMutation.mutate({ body: eventForm, method: method });
+      manageEventMutation.mutate({ form: eventForm, method: method });
     }
   }
 
@@ -330,27 +305,14 @@ export default function ManageEventModal({ close, task, gameKnightEvent }: Manag
   function initFinalScore() {
     return eventForm.attending.map((player, index: number) => ({ place: index + 1, player: player, score: "" }));
   }
-  const findArrayDuplicates = (arr: string[]) => arr.filter((item, index) => arr.indexOf(item) !== index);
   function clearFinalScore() {
     setFinalScore(initFinalScore());
     setEventForm({ ...eventForm, finalScore: undefined });
   }
   useEffect(() => {
     if (finalScore) {
-      const _rankings = finalScore.map(({ place }) => place);
-      const _players = finalScore.map(({ player }) => player);
-      const _scores = finalScore.map(({ score }) => score);
-      const _duplicates = findArrayDuplicates(_players);
-      const _validRankings = _rankings.map((place) => place > 0);
-      const _validPlayers = _players.map((player) => !!playersDict[player]);
-      const _validScores = _scores.map((score) => score !== "");
-      setFinalScorePlayers(_players);
-      setValidFinalScore(
-        _duplicates.length == 0 &&
-          _validRankings.every(Boolean) &&
-          _validPlayers.every(Boolean) &&
-          _validScores.every(Boolean)
-      );
+      setFinalScorePlayers(finalScore.map(({ player }) => player));
+      setValidFinalScore(isFinalScoreValid(finalScore, playersDict));
     }
   }, [finalScore]);
 
@@ -782,7 +744,7 @@ export default function ManageEventModal({ close, task, gameKnightEvent }: Manag
                           eventForm.finalScore[index].player === player &&
                           !["Read", "Restore"].includes(task)
                         }
-                        isInvalid={!playersDict[player] || findArrayDuplicates(finalScorePlayers).includes(player)}
+                        isInvalid={!playersDict[player] || findDuplicates(finalScorePlayers).includes(player)}
                         disabled={["Read", "Restore"].includes(task)}
                       >
                         <option hidden disabled value="default">

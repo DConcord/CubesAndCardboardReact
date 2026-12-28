@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { GameKnightEvent } from "../types/Events";
+import { contractProblems } from "./contract";
 import { playersGroups } from "./fixtures";
 
 export const API = "https://api.test.invalid";
@@ -21,17 +22,19 @@ export function serveEvents(events: GameKnightEvent[]) {
 
 export type CapturedRequest = { method: string; query: Record<string, string>; body: any };
 
-/** Records every write to `path` and answers with `status`. */
+/** Requests the real API would reject. setup.ts fails any test that sends one. */
+export const rejectedByContract: string[] = [];
+
+/** Records every write to `path`, checks it against the API contract, and answers with `status`. */
 export function captureWrites(path: "event" | "event/rsvp", status = 200, message = "ok") {
   const requests: CapturedRequest[] = [];
   server.use(
     http.all(`${API}/api/${path}`, async ({ request }) => {
       const text = await request.text();
-      requests.push({
-        method: request.method,
-        query: Object.fromEntries(new URL(request.url).searchParams),
-        body: text ? JSON.parse(text) : undefined,
-      });
+      const body = text ? JSON.parse(text) : undefined;
+      const { method, url } = request;
+      requests.push({ method, query: Object.fromEntries(new URL(url).searchParams), body });
+      rejectedByContract.push(...(contractProblems(method, path, body ?? null) ?? []));
       return HttpResponse.json({ message }, { status });
     })
   );

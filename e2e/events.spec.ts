@@ -21,25 +21,11 @@ let cloneId: string;
 test.beforeAll(async ({ browser, env }) => {
   target = env;
   api = await TestApi.connect(env, browser);
-  const { user } = api;
-
-  // RSVP changes trigger alert emails, and both environments can contain real people
-  const alerts = await api.alerts();
-  const others = [...alerts.rsvp_all, ...alerts.rsvp_all_debug].filter((id) => id !== user.id);
-  expect(others, "Stopped: these other players would be emailed about test RSVPs").toEqual([]);
-  const { Groups } = await api.players();
-  const host = Groups.host.find((id) => id !== user.id && !alerts.rsvp_hosted.includes(id));
-  if (!host) throw new Error("Stopped: every other host would be emailed about test RSVPs");
-  hostId = host;
+  hostId = await api.quietHost();
 
   await api.removeTestEvents(); // left by an interrupted run
-  const events = await api.allEvents();
-  before = snapshot(events);
-
-  const used = new Set(events.map(({ date }) => date.slice(0, 10)));
-  dates = Array.from({ length: 60 }, (_, i) => new Date(Date.now() + (60 + i) * 86_400_000).toISOString().slice(0, 10))
-    .filter((day) => !used.has(day))
-    .map((day) => `${day}T18:00`);
+  before = snapshot(await api.allEvents());
+  dates = await api.unusedDates();
 });
 
 test.afterAll(async () => {
@@ -115,6 +101,37 @@ test("create", async ({ page }) => {
   await page.reload();
   await expect(card(page, game)).toContainText(formatIsoDate(`${dates[0]}:00-07:00`));
   expect(await api.event(originalId)).toMatchObject({ host: hostId, format: "Open", bgg_id: BGG_ID });
+});
+
+test("a lost reply does not create a second event", async ({ page }) => {
+  const game = `${run} Lost reply`;
+  await openSignedIn(target, page);
+  await page.getByRole("button", { name: "Create Event" }).click();
+  const form = dialog(page);
+  await field.host(form).selectOption(hostId);
+  await field.date(form).fill(dates[2]);
+  await field.game(form).fill(game);
+  await field.bggId(form).fill(String(BGG_ID));
+
+  // The API saves the event, but the browser never hears back
+  const statuses: number[] = [];
+  await page.route("**/api/event", async (route) => {
+    statuses.push((await route.fetch()).status());
+    await route.abort();
+  });
+  const save = form.getByRole("button", { name: "Create Event", exact: true });
+  for (const attempt of [1, 2]) {
+    await save.click();
+    await expect.poll(() => statuses.length, { timeout: 45_000 }).toBe(attempt);
+    await expect(save).toBeEnabled();
+    await expect(form.getByText(/This event was already saved/)).toBeVisible();
+  }
+  expect(statuses[0]).toBe(201);
+  expect(statuses[1], "The API should refuse an ID that exists").toBeGreaterThanOrEqual(400);
+
+  const saved = (await api.allEvents()).filter((e) => e.game === game);
+  expect(saved).toHaveLength(1);
+  await api.http.delete("/api/event", { params: { event_id: saved[0].event_id } });
 });
 
 test("modify name and date", async ({ page }) => {

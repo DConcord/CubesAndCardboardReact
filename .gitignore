@@ -28,3 +28,6 @@ dist-ssr
 e2e/.auth/
 test-results/
 playwright-report/
+
+# API contract, downloaded at the commit pinned in contract/source.json
+contract/.cache/

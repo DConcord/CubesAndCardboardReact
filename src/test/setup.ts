@@ -1,9 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from "vitest";
 import * as auth from "./auth";
 import { NOW } from "./fixtures";
-import { server } from "./server";
+import { rejectedByContract, server } from "./server";
 
 vi.mock("amazon-cognito-passwordless-auth/react", () => ({ usePasswordless: () => auth.authState }));
 
@@ -19,5 +19,6 @@ afterEach(() => {
   auth.signOut();
   localStorage.clear();
   vi.useRealTimers();
+  expect(rejectedByContract.splice(0), "The API would reject this request").toEqual([]);
 });
 afterAll(() => server.close());
