@@ -22,6 +22,8 @@ Toggle VITE_API_URL in ./src/env/.env.development
 
 Never push directly to the main branch (currently named `master`). Every change reaches it through a pull request from `dev`.
 
+Do not leave finished work only on `dev`. Once it is final and tested, open a pull request to the main branch, even if nothing needs deploying.
+
 ## Automated tests
 
 npm run test (run once)
@@ -48,6 +50,8 @@ Deploy a new API field before React starts sending it: the API rejects fields it
 
 npx playwright install chromium (once per computer)
 
+Google Chrome must be installed too. The sign-in window uses it, because macOS does not share its saved passkeys with Playwright's Chromium.
+
 Sandbox: npm run e2e
 
 - First sign in once with npm run e2e:login (admin). Repeat only if the saved login stops working.
@@ -57,7 +61,7 @@ Dev: npm run e2e:dev (asks you to sign in every time)
 
 These use the real site and API. Run them after deploying to that environment.
 
-- The admin account must be in the admin and player groups. The player account must be in the player group only. Paste the emailed link into the window the command opens.
+- The admin account must be in the admin and player groups. The player account must be in the player group only. In the window the command opens, use a passkey or paste the emailed link.
 - The sandbox logins are saved in e2e/.auth/ and are ignored by git. Treat them like passwords. Failure traces in test-results/ can contain login tokens too.
 - Tests create their own events, labeled [E2E ...], and remove them even when a test fails. They stop before writing if anyone else would be emailed.
 - The profile tests change the last name and email alerts of the signed-in sandbox account, then restore them. They never run on dev.
