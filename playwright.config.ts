@@ -3,6 +3,8 @@ import { ENVIRONMENTS, EnvName, Role, sessionFile } from "./e2e/environments";
 
 const sandbox = { env: "sandbox", baseURL: ENVIRONMENTS.sandbox.url } as const;
 const dev = { env: "dev", baseURL: ENVIRONMENTS.dev.url } as const;
+// Installed Chrome, because macOS does not share its saved passkeys with Playwright's own browser
+const signInWindow = { channel: "chrome", headless: false } as const;
 
 export default defineConfig<{}, { env: EnvName; role: Role }>({
   testDir: "./e2e",
@@ -19,7 +21,7 @@ export default defineConfig<{}, { env: EnvName; role: Role }>({
   },
   projects: [
     // Sandbox: sign in once with `npm run e2e:login`, then reuse the saved session
-    { name: "sandbox-login", testMatch: "login.setup.ts", use: { ...sandbox, headless: false } },
+    { name: "sandbox-login", testMatch: "login.setup.ts", use: { ...sandbox, ...signInWindow } },
     {
       name: "sandbox",
       testMatch: "*.spec.ts",
@@ -32,7 +34,7 @@ export default defineConfig<{}, { env: EnvName; role: Role }>({
     {
       name: "sandbox-player-login",
       testMatch: "login.setup.ts",
-      use: { ...sandbox, role: "player", headless: false },
+      use: { ...sandbox, ...signInWindow, role: "player" },
     },
     {
       name: "sandbox-permissions",
@@ -42,7 +44,7 @@ export default defineConfig<{}, { env: EnvName; role: Role }>({
     },
 
     // Dev: sign in for every run. No traces, because they would contain the login of a real account
-    { name: "dev-login", testMatch: "login.setup.ts", use: { ...dev, headless: false }, teardown: "dev-logout" },
+    { name: "dev-login", testMatch: "login.setup.ts", use: { ...dev, ...signInWindow }, teardown: "dev-logout" },
     {
       name: "dev",
       testMatch: "*.spec.ts",

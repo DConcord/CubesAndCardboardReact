@@ -10,7 +10,7 @@ test("sign in by hand", async ({ page, context, env, role }) => {
   console.log(`
   In the browser window that just opened:
     1. Click "Sign In" and enter the email of your ${env} ${role === "admin" ? "admin account" : "PLAYER-ONLY test account"}.
-    2. Copy the sign-in link from the email and paste it into THAT window's address bar.
+    2. Use your passkey, or copy the sign-in link from the email and paste it into THAT window's address bar.
   Waiting up to ${MINUTES} minutes...
 `);
 
