@@ -178,6 +178,37 @@ describe("When a new event's save fails", () => {
   });
 });
 
+describe("Delete", () => {
+  it("needs DELETE typed first, then sends the ID", async () => {
+    const requests = captureWrites("event");
+    const event = makeEvent();
+    const { user, close } = openForm("Delete", event);
+    expect(submitButton("Delete")).toBeDisabled();
+    await user.type(screen.getByRole("textbox"), "DELETE");
+    await user.click(submitButton("Delete"));
+    await waitFor(() => expect(close).toHaveBeenCalled());
+    expect(requests).toEqual([{ method: "DELETE", query: { event_id: event.event_id }, body: undefined }]);
+  });
+});
+
+describe("BGG search", () => {
+  it("looks up the game and fills in its name and ID", async () => {
+    const searches: string[] = [];
+    server.use(
+      http.get(`${API}/api/gamesearch`, ({ request }) => {
+        searches.push(new URL(request.url).search);
+        return HttpResponse.json([{ id: "13", name: "Catan", yearpublished: "1995", thumbnail: "" }]);
+      })
+    );
+    const { user } = openForm("Modify", makeEvent({ game: "CATAN & more", bgg_id: undefined }));
+    await user.click(submitButton("BGG"));
+    await user.click(await screen.findByText("Catan (1995)"));
+    expect(searches).toEqual(["?game=catan+%26+more"]);
+    expect(screen.getByLabelText("Game")).toHaveValue("Catan");
+    expect(screen.getByLabelText("BGG ID")).toHaveValue(13);
+  });
+});
+
 describe("Final scores", () => {
   const save = () => submitButton("Save Scores");
 

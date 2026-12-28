@@ -49,8 +49,6 @@ import {
   EmailAlertType,
 } from "../types/Players";
 
-import { AxiosError } from "axios";
-
 export default function Players() {
   const playersQuery = useQuery(fetchPlayersApiOptions({ refresh: "no" }));
   const playersDict = playersQuery?.data?.Users ?? {};
@@ -443,7 +441,7 @@ export function ManagePlayerModal(props: ManagePlayerModalProps) {
     },
     onSuccess: async (data) => {
       if (task === "ModifySelf") {
-        if (data.response && data.response.CodeDeliveryDetailsList) {
+        if (codeWasSent(data)) {
           setVerifyAttribute(true);
         } else {
           let promiseStatus = await Promise.allSettled([refreshTokens(), playersQuery.refetch()]);
@@ -468,54 +466,37 @@ export function ManagePlayerModal(props: ManagePlayerModalProps) {
   }
   const updatePlayerEmailAlertSubsMutation = useMutation({
     mutationFn: async ({ body }: { body: IUpdatePlayerEmailAlertSubsMutation }) => {
-      const url = "alerts/player";
-      try {
-        const response = await apiClient({
-          method: "PUT",
-          url: url,
-          data: body,
-        });
-        console.log(response);
-        return { status: "success", message: response.data.result };
-      } catch (err) {
-        console.error(err);
-        if (err instanceof AxiosError) {
-          return { status: "failed", message: err.message };
-        }
-        return { status: "failed", message: "unknown", err: err };
-      }
+      await apiClient({ method: "PUT", url: "alerts/player", data: body });
     },
+    onError: (error) => console.error(error),
   });
+  /** True if the API sent a code that must be entered before the new email address can be used. */
+  const codeWasSent = (data: any) => data?.response?.CodeDeliveryDetailsList?.length > 0;
+
   async function handleSubmit(event: React.BaseSyntheticEvent) {
     event.preventDefault();
-    if (task == "Create" && !playerForm.family_name) delete playerForm.family_name;
-    if (task == "Create" && !playerForm.phone_number) delete playerForm.phone_number;
-    console.log(playerForm, task);
-    if (task === "Create") {
-      managePlayerMutation.mutate({ body: playerForm, method: method });
-      // while (managePlayerMutation.isIdle || managePlayerMutation.isPending) {}
-      if (managePlayerMutation.isSuccess || managePlayerMutation.isIdle) close();
-    } else {
-      const awaitPromises = await Promise.allSettled([
-        playerEmailAlertSubscriptionsQuery &&
-          !isEqual(alertSubs, playerEmailAlertSubscriptionsQuery.data) &&
-          updatePlayerEmailAlertSubsMutation.mutateAsync({
-            body: { user_id: props.player.user_id, alert_subscriptions: alertSubs },
-          }),
-        managePlayerMutation.mutateAsync({ body: playerForm, method: method }),
-      ]);
-      console.log(awaitPromises);
-      if (task === "ModifySelf") {
-        await playerEmailAlertSubscriptionsQuery!.refetch();
-      } else {
-        await queryClient.refetchQueries({ queryKey: ["AllEmailAlertSubscriptions"], exact: true });
-      }
-      if ((!verifyAttribute && managePlayerMutation.isSuccess) || managePlayerMutation.isIdle) {
-        close();
-      } else {
-        console.log({ verifyAttribute: verifyAttribute, managePlayerMutation: managePlayerMutation.status });
-      }
-    }
+    setErrorMsg("");
+    const body = { ...playerForm };
+    if (task == "Create" && !body.family_name) delete body.family_name;
+    if (task == "Create" && !body.phone_number) delete body.phone_number;
+
+    // Alerts that never loaded must not be saved: the form would switch them all off
+    const savedAlerts = playerEmailAlertSubscriptionsQuery?.data;
+    const alertsChanged = task !== "Create" && !!savedAlerts && !isEqual(alertSubs, savedAlerts);
+    const [player, alerts] = await Promise.allSettled([
+      managePlayerMutation.mutateAsync({ body, method }),
+      alertsChanged &&
+        updatePlayerEmailAlertSubsMutation.mutateAsync({
+          body: { user_id: props.player.user_id, alert_subscriptions: alertSubs },
+        }),
+    ]);
+    if (task === "ModifySelf") await playerEmailAlertSubscriptionsQuery!.refetch();
+    if (task === "Modify") await queryClient.refetchQueries({ queryKey: ["AllEmailAlertSubscriptions"], exact: true });
+
+    // Stay open to show an error, or to ask for the email code
+    if (player.status === "rejected") return; // managePlayerMutation shows the message
+    if (alerts.status === "rejected") return setErrorMsg("Update Alerts Failed");
+    if (!codeWasSent(player.value)) close();
   }
 
   const [verifyWaiting, setVerifyWaiting] = useState(false);
@@ -808,6 +789,7 @@ export function ManagePlayerModal(props: ManagePlayerModalProps) {
                   type="submit"
                   disabled={
                     managePlayerMutation.isPending ||
+                    updatePlayerEmailAlertSubsMutation.isPending ||
                     !inputValidated ||
                     (task !== "ModifySelf" && !["production", "test", "sandbox"].includes(import.meta.env.MODE))
                   }

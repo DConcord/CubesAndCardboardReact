@@ -46,7 +46,10 @@ export default defineConfig<{}, { env: EnvName; role: Role }>({
     {
       name: "dev",
       testMatch: "*.spec.ts",
-      testIgnore: ["permissions.spec.ts", "profile.spec.ts"], // dev accounts belong to real players
+      testIgnore: [
+        "permissions.spec.ts", // dev accounts belong to real players
+        "profile.spec.ts",
+      ],
       dependencies: ["dev-login"],
       use: { ...dev, storageState: sessionFile("dev"), screenshot: "only-on-failure" },
     },
