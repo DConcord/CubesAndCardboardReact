@@ -24,6 +24,7 @@ import { usePasswordless } from "amazon-cognito-passwordless-auth/react";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  fetchEventsApi,
   fetchEventsApiOptions,
   apiClient,
   fetchGameSearchOptions,
@@ -37,6 +38,7 @@ import {
   findDuplicates,
   isEventFormValid,
   isFinalScoreValid,
+  newEventId,
   pickTbdPic,
 } from "../utilities/eventForm";
 import { GameSearch } from "../types/Events";
@@ -218,9 +220,21 @@ export default function ManageEventModal({ close, task, gameKnightEvent }: Manag
       setErrorMsg(`Delete Event failed`);
     },
   });
+  // The API refuses an ID that exists, so saving a new event again after a lost reply cannot create a second one
+  const isNewEvent = task === "Create" || task === "Clone";
+  const [newId] = useState(newEventId);
+  async function newEventWasSaved(date: string) {
+    try {
+      const events = await fetchEventsApi({ dateGte: date.slice(0, 10) });
+      return events.some(({ event_id }) => event_id === newId);
+    } catch {
+      return false;
+    }
+  }
   const manageEventMutation = useMutation({
     mutationFn: async ({ form, method }: { form: GameKnightEvent; method: string }) => {
       const body = buildEventPayload(form, task, playerNameDict);
+      if (isNewEvent) body.event_id = newId;
       if (body.game === "TBD" && !body.tbd_pic) {
         const events = await queryClient.ensureQueryData(fetchEventsApiOptions());
         body.tbd_pic = pickTbdPic(events.filter(({ game }) => game === "TBD").map(({ tbd_pic }) => tbd_pic));
@@ -238,9 +252,14 @@ export default function ManageEventModal({ close, task, gameKnightEvent }: Manag
       await queryClient.refetchQueries(fetchEventsApiOptions());
       close();
     },
-    onError: (error) => {
-      setErrorMsg(`${task === "Clone" ? "Create" : task} Event Failed`);
+    onError: async (error, { form }) => {
       console.error(error);
+      if (isNewEvent && (await newEventWasSaved(form.date))) {
+        setErrorMsg("This event was already saved. Close this form and check it before making changes.");
+        queryClient.invalidateQueries({ queryKey: ["events"] });
+      } else {
+        setErrorMsg(`${task === "Clone" ? "Create" : task} Event Failed`);
+      }
     },
   });
 

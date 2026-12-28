@@ -103,6 +103,37 @@ test("create", async ({ page }) => {
   expect(await api.event(originalId)).toMatchObject({ host: hostId, format: "Open", bgg_id: BGG_ID });
 });
 
+test("a lost reply does not create a second event", async ({ page }) => {
+  const game = `${run} Lost reply`;
+  await openSignedIn(target, page);
+  await page.getByRole("button", { name: "Create Event" }).click();
+  const form = dialog(page);
+  await field.host(form).selectOption(hostId);
+  await field.date(form).fill(dates[2]);
+  await field.game(form).fill(game);
+  await field.bggId(form).fill(String(BGG_ID));
+
+  // The API saves the event, but the browser never hears back
+  const statuses: number[] = [];
+  await page.route("**/api/event", async (route) => {
+    statuses.push((await route.fetch()).status());
+    await route.abort();
+  });
+  const save = form.getByRole("button", { name: "Create Event", exact: true });
+  for (const attempt of [1, 2]) {
+    await save.click();
+    await expect.poll(() => statuses.length, { timeout: 45_000 }).toBe(attempt);
+    await expect(save).toBeEnabled();
+    await expect(form.getByText(/This event was already saved/)).toBeVisible();
+  }
+  expect(statuses[0]).toBe(201);
+  expect(statuses[1], "The API should refuse an ID that exists").toBeGreaterThanOrEqual(400);
+
+  const saved = (await api.allEvents()).filter((e) => e.game === game);
+  expect(saved).toHaveLength(1);
+  await api.http.delete("/api/event", { params: { event_id: saved[0].event_id } });
+});
+
 test("modify name and date", async ({ page }) => {
   await modify(page, `${run} Original`, async (form) => {
     await field.game(form).fill(`${run} Renamed`);

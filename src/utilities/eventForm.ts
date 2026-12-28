@@ -25,6 +25,15 @@ export function isFinalScoreValid(scores: PlayerScore[], playersDict: PlayersDic
   );
 }
 
+/** A random (version 4) UUID. crypto.randomUUID is missing from some browsers this site supports. */
+export function newEventId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+}
+
 /** Picks a placeholder picture that no other TBD event is using. */
 export function pickTbdPic(activePics: (string | undefined)[], random = Math.random) {
   const available = tbd_pics.filter((pic) => !activePics.includes(pic));
