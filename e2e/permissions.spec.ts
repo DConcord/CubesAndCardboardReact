@@ -202,7 +202,7 @@ test("nothing is available without signing in", async ({ playwright, env }) => {
 
 test("the site hides admin features from players", async ({ page, env }) => {
   await openSignedIn(env, page);
-  await expect(page.getByText(`${run} Open`)).toBeVisible();
+  await expect(page.getByText(`${run} Open`, { exact: true })).toBeVisible();
   await expect(page.getByText(`${run} Private`)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Create Event" })).toHaveCount(0);
   await page.goto("/logs");
