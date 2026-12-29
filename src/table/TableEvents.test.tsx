@@ -45,6 +45,21 @@ describe("look toggle", () => {
     }
   });
 
+  it("previews both pages for having no events, then goes back to the real ones", async () => {
+    vi.stubEnv("VITE_LOOK_TOGGLE", "true");
+    setLook("table");
+    serveEvents([makeEvent({ game: "Real Game" })]);
+    const { user } = renderWithProviders(<><TableEvents /><LookToggle /></>);
+    await screen.findByText("Real Game");
+    await user.click(screen.getByRole("button", { name: "Events: real" }));
+    expect(screen.getByRole("heading", { name: "The table is resting for the holidays" })).toBeVisible();
+    expect(screen.queryByText("Real Game")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Events: holiday" }));
+    expect(screen.getByRole("heading", { name: "The next game is still in the box" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Events: everyday" }));
+    expect(screen.getByText("Real Game")).toBeVisible();
+  });
+
   it("is unavailable, and ignores a saved choice, where it is not turned on", () => {
     vi.stubEnv("VITE_LOOK_TOGGLE", "");
     setLook("table");

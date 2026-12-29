@@ -7,6 +7,12 @@ export type Look = "classic" | "table";
 const PALETTES = ["green", "midnight", "plum", "charcoal"] as const;
 export type Palette = (typeof PALETTES)[number];
 
+/** What the events page shows: the real events, or one of the pages for when there are none. */
+const EVENTS_VIEWS = ["real", "holiday", "everyday"] as const;
+export type EventsView = (typeof EVENTS_VIEWS)[number];
+// Not saved, so a refresh always brings the real events back
+let eventsView: EventsView = "real";
+
 const KEY = "look";
 const PALETTE_KEY = "palette";
 const listeners = new Set<() => void>();
@@ -40,6 +46,13 @@ export function nextPalette() {
   listeners.forEach((listener) => listener());
 }
 
+export const getEventsView = (): EventsView => (lookToggleEnabled() ? eventsView : "real");
+
+export function nextEventsView() {
+  eventsView = EVENTS_VIEWS[(EVENTS_VIEWS.indexOf(eventsView) + 1) % EVENTS_VIEWS.length];
+  listeners.forEach((listener) => listener());
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
@@ -47,5 +60,6 @@ function subscribe(listener: () => void) {
 
 export const useLook = () => useSyncExternalStore(subscribe, getLook);
 export const usePalette = () => useSyncExternalStore(subscribe, getPalette);
+export const useEventsView = () => useSyncExternalStore(subscribe, getEventsView);
 
 applyLook();

@@ -6,8 +6,15 @@ import usePastEvents from "./usePastEvents";
  * Shown when this person has no upcoming events they can see. Others may still have some,
  * so the words must never claim that nothing is scheduled.
  */
-export function NoEvents({ signedIn, signIn }: { signedIn: boolean; signIn?: () => void }) {
-  const holiday = isHolidaySeason();
+export function NoEvents({
+  signedIn,
+  signIn,
+  holiday = isHolidaySeason(),
+}: {
+  signedIn: boolean;
+  signIn?: () => void;
+  holiday?: boolean;
+}) {
   return (
     <section className={`no-events ${holiday ? "is-holiday" : ""} ${signedIn ? "" : "is-full"}`}>
       <div className="no-events-art" />

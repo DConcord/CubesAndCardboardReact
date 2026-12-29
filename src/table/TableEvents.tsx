@@ -8,6 +8,7 @@ import { useShowAdmin, useUpcomingEvents } from "../components/useUpcomingEvents
 import { GameKnightEvent, ManagedEventTask } from "../types/Events";
 import Authenticated from "../utilities/Authenticated";
 import { canSeeEvent, playerNamer } from "../utilities/eventRules";
+import { useEventsView } from "../utilities/look";
 import { hasStarted, isTodayOrLater } from "./dates";
 import { LastOnTheTable, NoEvents } from "./NoEvents";
 import PastGames from "./PastGames";
@@ -32,6 +33,7 @@ export default function TableEvents() {
   const eventsQuery = useUpcomingEvents();
   const playersQuery = useQuery(fetchPlayersOptions());
   const tutorialsQuery = useQuery(fetchGameTutorialsOptions());
+  const eventsView = useEventsView();
   const [searchParams] = useSearchParams();
   const showPast = viewer.signedIn && searchParams.get("view") === "past";
 
@@ -59,7 +61,7 @@ export default function TableEvents() {
     .filter((event) => isTodayOrLater(event.date) && canSeeEvent(event, viewer))
     .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
   const next = upcoming.find((event) => !hasStarted(event.date) && event.status !== "Cancelled");
-  const nothingToShow = !showPast && !upcoming.length;
+  const nothingToShow = !showPast && (!upcoming.length || eventsView !== "real");
 
   const shared = {
     nameOf: playerNamer(playersQuery.data),
@@ -102,7 +104,13 @@ export default function TableEvents() {
         </div>
       )}
 
-      {nothingToShow && <NoEvents signedIn={viewer.signedIn} signIn={signIn} />}
+      {nothingToShow && (
+        <NoEvents
+          signedIn={viewer.signedIn}
+          signIn={signIn}
+          holiday={eventsView === "real" ? undefined : eventsView === "holiday"}
+        />
+      )}
       {!(nothingToShow && !viewer.signedIn) && (
         <div className="table-page table-content">
           {showPast ? (

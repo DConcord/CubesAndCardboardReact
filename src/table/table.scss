@@ -293,7 +293,7 @@ html[data-look="table"] {
     display: flex;
     flex-direction: column;
     gap: 24px;
-    padding-bottom: 88px; // room for the look toggle
+    padding-bottom: 88px; // room for the look toggle and trial buttons
   }
   .table-bar + .table-content {
     padding-top: 0;
@@ -783,7 +783,7 @@ html[data-look="table"] {
     }
     .table-content {
       gap: 18px;
-      padding-bottom: 88px;
+      padding-bottom: 116px;
     }
     a.tab:not(.btn) {
       font-size: 22px;
