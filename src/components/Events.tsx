@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, lazy, Suspense } from "react";
 import { usePasswordless } from "amazon-cognito-passwordless-auth/react";
 
 import Accordion from "react-bootstrap/Accordion";
@@ -14,10 +14,8 @@ import Modal from "react-bootstrap/Modal";
 import { formatIsoDate } from "../utilities";
 import "../assets/fonts/TopSecret.ttf";
 
-import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  fetchEventsOptions,
-  fetchEventsApiOptions,
   fetchPlayersOptions,
   fetchGameTutorialsOptions,
   fetchEventsApi,
@@ -33,69 +31,20 @@ import { ManagedEventTask, GameKnightEvent, ExistingGameKnightEvent } from "../t
 import { PlayersGroups } from "../types/Players";
 
 import Authenticated, { authenticated } from "../utilities/Authenticated";
+import { canSeeEvent } from "../utilities/eventRules";
+import { useShowAdmin, useUpcomingEvents } from "./useUpcomingEvents";
 import { Table } from "react-bootstrap";
 import { set } from "lodash";
 
 export default function UpcomingEvents() {
-  const { signInStatus, tokensParsed, tokens } = usePasswordless();
-  const [showAdmin, setShowAdmin] = useState<boolean>(() => {
-    // getting stored value
-    const saved = localStorage.getItem("showAdmin");
-    if (saved === null) return true;
-    return JSON.parse(saved);
-  });
-
-  useEffect(() => {
-    localStorage.setItem("showAdmin", JSON.stringify(showAdmin));
-  }, [showAdmin]);
+  const { signInStatus } = usePasswordless();
+  const [showAdmin, setShowAdmin] = useShowAdmin();
 
   const [showPrevEvents, setShowPrevEvents] = useState(false);
 
-  const eventsQuery =
-    tokens && signInStatus == "SIGNED_IN" ? useQuery(fetchEventsApiOptions()) : useQuery(fetchEventsOptions());
+  const eventsQuery = useUpcomingEvents();
   const playersQuery = useQuery(fetchPlayersOptions());
   const gameTutorialsQuery = useQuery(fetchGameTutorialsOptions());
-  const queryClient = useQueryClient();
-
-  const earlyRefreshRef = useRef(Infinity);
-  useEffect(() => {
-    const now = Date.now();
-    const tenMinutesInMs = 10 * 60 * 1000;
-    const nextSundayMidnight = new Date(
-      new Date().setDate(new Date().getDate() + ((7 - new Date().getDay()) % 7)),
-    ).setHours(0, 0, 0, 0);
-    const msUntilNextSundayMidnight = nextSundayMidnight - now;
-    const nextSundayMidnightWithinTenMin = msUntilNextSundayMidnight <= tenMinutesInMs;
-
-    const eventEarlyRefresh = eventsQuery.data
-      ? eventsQuery.data
-          .filter((event) => {
-            const timeDiff = Date.parse(event.date) - Date.now();
-            return timeDiff <= tenMinutesInMs && timeDiff >= 0;
-          })
-          .map((event) => Date.parse(event.date)) // - Date.now())
-      : [];
-    earlyRefreshRef.current = Math.min(
-      nextSundayMidnightWithinTenMin ? nextSundayMidnight : Infinity,
-      ...(eventEarlyRefresh ?? Infinity),
-    );
-    if (earlyRefreshRef.current == Infinity) return;
-
-    const refetchEarly = setInterval(() => {
-      const earlyRefresh = earlyRefreshRef.current;
-      if (earlyRefresh < Date.now()) {
-        queryClient.invalidateQueries({ queryKey: ["events"] });
-      }
-      if (earlyRefresh + 70000 < Date.now()) {
-        earlyRefreshRef.current = Infinity;
-        clearInterval(refetchEarly);
-        return;
-      }
-    }, 5000);
-
-    return () => clearInterval(refetchEarly);
-  }, [eventsQuery.data]);
-
   // Create "Manage Event" PopUp ("Modal")
   const [managedEvent, setManagedEvent] = useState<GameKnightEvent | null>(null);
   const [managedEventTask, setManagedEventTask] = useState<ManagedEventTask>("Clone");
@@ -116,20 +65,6 @@ export default function UpcomingEvents() {
   const handleShowTransferProdEvents = () => {
     setShowTransferProdEvents(true);
   };
-
-  const eventsApiRefreshMutation = useMutation({
-    mutationFn: () => fetchEventsApi({}),
-    onSuccess: (data) => {
-      queryClient.setQueryData(["events"], data);
-    },
-  });
-
-  useEffect(() => {
-    if (authenticated({ signInStatus, tokensParsed })) {
-      eventsApiRefreshMutation.mutate();
-    }
-    if (!authenticated({ signInStatus, tokensParsed, group: ["admin"] })) setShowAdmin(true);
-  }, [tokens]);
 
   if (playersQuery.isSuccess && eventsQuery.isSuccess && gameTutorialsQuery.isSuccess && signInStatus !== "CHECKING") {
     return (
@@ -379,17 +314,7 @@ function EventCards({ events, showAdmin }: EventCardsProps) {
       <Container fluid>
         <Row xs={1} sm={1} md={2} lg={2} xl={3} xxl={4} className="g-4 justify-content-center">
           {events.map((event: GameKnightEvent, index) => {
-            if (event.format == "Private" && signInStatus !== "SIGNED_IN") {
-              return null; // skip
-            } else if (
-              event.format == "Private" &&
-              signInStatus === "SIGNED_IN" &&
-              tokensParsed &&
-              event.player_pool.includes(user_id) == false &&
-              !isAdmin
-            ) {
-              return null; // skip
-            }
+            if (!canSeeEvent(event, { signedIn: signInStatus === "SIGNED_IN", userId: user_id, isAdmin })) return null;
             const spots_available = event.format == "Open" ? null : event.total_spots! - event.attending.length;
             const event_date = formatIsoDate(event.date);
 

@@ -1,6 +1,8 @@
 import React from "react";
 import Authenticated from "./utilities/Authenticated";
+import { useLook } from "./utilities/look";
 const UpcomingEvents = React.lazy(() => import("./components/Events"));
+const TableEvents = React.lazy(() => import("./table/TableEvents"));
 const NavigationBar = React.lazy(() => import("./components/NavigationBar"));
 const TbdGallery = React.lazy(() => import("./components/TbdGallery"));
 const GameTutorials = React.lazy(() => import("./components/GameTutorials"));
@@ -8,6 +10,10 @@ const Players = React.lazy(() => import("./components/Players"));
 const Logs = React.lazy(() => import("./components/Logs"));
 
 import { Route, createBrowserRouter, createRoutesFromElements } from "react-router";
+
+function EventsPage() {
+  return useLook() === "table" ? <TableEvents /> : <UpcomingEvents />;
+}
 
 export const router = createBrowserRouter(
   createRoutesFromElements(
@@ -17,7 +23,7 @@ export const router = createBrowserRouter(
           path="/"
           element={
             <React.Suspense fallback={<>...</>}>
-              <UpcomingEvents />
+              <EventsPage />
             </React.Suspense>
           }
         />

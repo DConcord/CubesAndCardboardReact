@@ -9,6 +9,8 @@ import "./App.scss";
 // import "amazon-cognito-passwordless-auth/passwordless.css";
 import "./passwordless.css";
 import "./App.css";
+import "./table/table.scss";
+import "./table/palettes.scss";
 
 import { LoggingContextProvider } from "./components/LoggingContext";
 import Fido2Toast from "./components/Fido2Toast";

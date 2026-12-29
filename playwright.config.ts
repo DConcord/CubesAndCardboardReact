@@ -25,7 +25,15 @@ export default defineConfig<{}, { env: EnvName; role: Role }>({
     {
       name: "sandbox",
       testMatch: "*.spec.ts",
-      testIgnore: "permissions.spec.ts",
+      testIgnore: ["permissions.spec.ts", "new-look.spec.ts"],
+      use: { ...sandbox, storageState: sessionFile("sandbox"), trace: "retain-on-failure", screenshot: "only-on-failure" },
+    },
+
+    // The new look. Runs after the sandbox tests, because both compare and clean up the same events
+    {
+      name: "sandbox-new-look",
+      testMatch: "new-look.spec.ts",
+      dependencies: ["sandbox"],
       use: { ...sandbox, storageState: sessionFile("sandbox"), trace: "retain-on-failure", screenshot: "only-on-failure" },
     },
 
@@ -51,6 +59,7 @@ export default defineConfig<{}, { env: EnvName; role: Role }>({
       testIgnore: [
         "permissions.spec.ts", // dev accounts belong to real players
         "profile.spec.ts",
+        "new-look.spec.ts", // sandbox only for now
       ],
       dependencies: ["dev-login"],
       use: { ...dev, storageState: sessionFile("dev"), screenshot: "only-on-failure" },

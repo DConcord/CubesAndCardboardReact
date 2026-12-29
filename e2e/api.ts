@@ -3,6 +3,7 @@ import { APIRequestContext, Browser, expect, Page, request } from "@playwright/t
 import { ENVIRONMENTS, EnvName, journalFile, readUser, Role, sessionFile, User, writePrivateFile } from "./environments";
 import type { ExistingGameKnightEvent } from "../src/types/Events";
 import type { AllEmailAlertPreferences, PlayersGroups } from "../src/types/Players";
+import { saveLook } from "./test";
 
 export const LABEL = "[E2E ";
 
@@ -10,13 +11,14 @@ export const LABEL = "[E2E ";
 export async function openSignedIn(env: EnvName, page: Page, path = "/"): Promise<User> {
   // Start at the home page: while the app renews an expired token, protected pages redirect there
   await page.goto("/");
+  const userName = page.getByText(/^Hello, /).or(page.locator(".table-header .user-name")); // old look, new look
   await expect(
-    page.getByText(/^Hello, /),
+    userName,
     "Not signed in. The saved session may have expired: run `npm run e2e:login`"
   ).toBeVisible();
   if (path !== "/") {
     await page.goto(path);
-    await expect(page.getByText(/^Hello, /)).toBeVisible();
+    await expect(userName).toBeVisible();
   }
   const items = await page.evaluate(() => Object.entries(localStorage).map(([name, value]) => ({ name, value })));
   return readUser(env, items)!;
@@ -32,6 +34,7 @@ export class TestApi {
     if (!fs.existsSync(session))
       throw new Error(`No saved session: run \`npm run e2e:login${role === "admin" ? "" : `:${role}`}\``);
     const page = await browser.newPage({ storageState: session, baseURL: url });
+    await page.addInitScript(saveLook, "classic" as const);
     try {
       const user = await openSignedIn(env, page);
       const http = await request.newContext({

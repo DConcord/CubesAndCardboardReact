@@ -1,0 +1,195 @@
+// Trial palettes for the game-table look, chosen with the "Colors" button (components/LookToggle.tsx).
+// Each one replaces the colors at the top of table.scss, which hold the original green palette.
+// To finish: move the winner's colors into table.scss, then delete this file and the button.
+
+// Midnight & coral
+html[data-look="table"][data-palette="midnight"] {
+  --walnut: #14203a;
+  --walnut-2: #22325a;
+  --header-line: #3a4d7d;
+  --header-muted: #bcc8e0;
+  --cream: #f3f0ea;
+  --badge-edge: #9ba6bf;
+  --amber: #ff9478;
+  --amber-hover: #ffae98;
+  --amber-active: #ee7c5e;
+  --on-amber: #1a1a2e;
+  --review: #ffc9b8;
+  --review-text: #54302a;
+  --secondary-hover: #3a4d7d;
+  --secondary-line: #46598a;
+
+  --felt: #dde5f0;
+  --card: #ffffff;
+  --ink: #17203a;
+  --muted: #4b5773;
+  --accent: #a83a1c;
+  --accent-hover: #7c2711;
+  --rule: #73809b;
+  --chip: #dde5f0;
+  --menu: #ffffff;
+  --menu-line: #b9c4d8;
+  --danger: #b0243a;
+  --tab-line: #e0603d;
+  --hero: 214, 224, 240;
+  --hero-text: #2e3a58;
+  --you: #e8663f;
+  --seat-0: #b58a00;
+  --seat-1: #2c74b8;
+  --seat-2: #4a8a3a;
+  --seat-3: #8a55b0;
+  --seat-4: #7d6a58;
+  --seat-5: #1b8a80;
+
+  &[data-bs-theme="dark"] {
+    --felt: #1b2947;
+    --card: #111a30;
+    --ink: #f3f0ea;
+    --muted: #bcc6dc;
+    --accent: #ff9f86;
+    --accent-hover: #ffc3b2;
+    --rule: #8593b5;
+    --chip: #2b3c64;
+    --menu: #22325a;
+    --menu-line: #46598a;
+    --danger: #ff9aa8;
+    --tab-line: #ff9478;
+    --hero: 15, 21, 38;
+    --hero-text: #d9deea;
+    --you: #ff9478;
+    --seat-0: #f0c04a;
+    --seat-1: #62a9ea;
+    --seat-2: #8cc67a;
+    --seat-3: #c79ae6;
+    --seat-4: #e6dccb;
+    --seat-5: #56c7ba;
+  }
+}
+
+// Plum & mint
+html[data-look="table"][data-palette="plum"] {
+  --walnut: #2a1230;
+  --walnut-2: #422049;
+  --header-line: #61356a;
+  --header-muted: #d3c0d6;
+  --cream: #f6eef4;
+  --badge-edge: #b39bb5;
+  --amber: #7fdcc0;
+  --amber-hover: #a3ead5;
+  --amber-active: #5fc7a9;
+  --on-amber: #1e1024;
+  --review: #bfe8da;
+  --review-text: #2b4a42;
+  --secondary-hover: #61356a;
+  --secondary-line: #744a7d;
+
+  --felt: #ebe0ec;
+  --card: #ffffff;
+  --ink: #28142e;
+  --muted: #5f4d64;
+  --accent: #0c6650;
+  --accent-hover: #074637;
+  --rule: #89758e;
+  --chip: #ebe0ec;
+  --menu: #ffffff;
+  --menu-line: #cdb9d0;
+  --danger: #b3263a;
+  --tab-line: #1f9c7c;
+  --hero: 235, 222, 236;
+  --hero-text: #48304e;
+  --you: #1f9c7c;
+  --seat-0: #cf4a3a;
+  --seat-1: #2c78b4;
+  --seat-2: #b07f00;
+  --seat-3: #9a4fb0;
+  --seat-4: #85674a;
+  --seat-5: #c24a86;
+
+  &[data-bs-theme="dark"] {
+    --felt: #3a1f41;
+    --card: #26122c;
+    --ink: #f6eef4;
+    --muted: #d3c3d6;
+    --accent: #7fdcc0;
+    --accent-hover: #b3f0de;
+    --rule: #a78cac;
+    --chip: #50305a;
+    --menu: #422049;
+    --menu-line: #744a7d;
+    --danger: #ffa09c;
+    --tab-line: #7fdcc0;
+    --hero: 31, 14, 36;
+    --hero-text: #e4d5e6;
+    --you: #7fdcc0;
+    --seat-0: #f07a62;
+    --seat-1: #6db3e6;
+    --seat-2: #f0c25a;
+    --seat-3: #d29aea;
+    --seat-4: #ecdcc4;
+    --seat-5: #f08fba;
+  }
+}
+
+// Charcoal & yellow
+html[data-look="table"][data-palette="charcoal"] {
+  --walnut: #1b1d20;
+  --walnut-2: #303338;
+  --header-line: #4a4e55;
+  --header-muted: #c4c7cc;
+  --cream: #f5f5f3;
+  --badge-edge: #a5a7ab;
+  --amber: #ffd84a;
+  --amber-hover: #ffe37f;
+  --amber-active: #ebc22f;
+  --on-amber: #1b1d20;
+  --review: #ffe58a;
+  --review-text: #484122;
+  --secondary-hover: #4a4e55;
+  --secondary-line: #585c64;
+
+  --felt: #e6e7e8;
+  --card: #ffffff;
+  --ink: #1b1d20;
+  --muted: #54585e;
+  --accent: #6b5400;
+  --accent-hover: #463700;
+  --rule: #7d8187;
+  --chip: #e6e7e8;
+  --menu: #ffffff;
+  --menu-line: #c3c6ca;
+  --danger: #b3261e;
+  --tab-line: #c79a00;
+  --hero: 226, 227, 229;
+  --hero-text: #3a3d42;
+  --you: #b38a00;
+  --seat-0: #cf4a2a;
+  --seat-1: #2c7bb0;
+  --seat-2: #4f8f34;
+  --seat-3: #9358ab;
+  --seat-4: #7a7068;
+  --seat-5: #1f8c7c;
+
+  &[data-bs-theme="dark"] {
+    --felt: #2a2c30;
+    --card: #1a1c1f;
+    --ink: #f5f5f3;
+    --muted: #c1c4c9;
+    --accent: #ffd84a;
+    --accent-hover: #ffeaa0;
+    --rule: #8f939a;
+    --chip: #3c3f45;
+    --menu: #303338;
+    --menu-line: #585c64;
+    --danger: #ff9c8f;
+    --tab-line: #ffd84a;
+    --hero: 20, 21, 23;
+    --hero-text: #dadbde;
+    --you: #ffd84a;
+    --seat-0: #ee7354;
+    --seat-1: #62abd8;
+    --seat-2: #8cc06a;
+    --seat-3: #c792d6;
+    --seat-4: #d8d2c8;
+    --seat-5: #58c2b0;
+  }
+}
