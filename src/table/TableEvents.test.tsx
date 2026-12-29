@@ -22,19 +22,23 @@ const openPast = async (user: ReturnType<typeof renderWithProviders>["user"]) =>
 afterEach(() => vi.unstubAllEnvs());
 
 describe("look toggle", () => {
-  it("switches looks and remembers the choice", async () => {
+  it("starts in the new look, then switches and remembers the choice", async () => {
     vi.stubEnv("VITE_LOOK_TOGGLE", "true");
-    expect(getLook()).toBe("classic");
+    expect(localStorage.getItem("look")).toBeNull();
+    expect(getLook()).toBe("table");
     const { user } = renderWithProviders(<LookToggle />);
+    await user.click(screen.getByRole("button", { name: "Switch to old look" }));
+    expect(localStorage.getItem("look")).toBe("classic");
+    expect(getLook()).toBe("classic");
+    expect(document.documentElement.dataset.look).toBeUndefined();
     await user.click(screen.getByRole("button", { name: "Switch to new look" }));
     expect(getLook()).toBe("table");
     expect(document.documentElement.dataset.look).toBe("table");
-    await user.click(screen.getByRole("button", { name: "Switch to old look" }));
-    expect(document.documentElement.dataset.look).toBeUndefined();
   });
 
   it("steps through the palettes in the new look only, and remembers the choice", async () => {
     vi.stubEnv("VITE_LOOK_TOGGLE", "true");
+    setLook("classic");
     const { user } = renderWithProviders(<LookToggle />);
     expect(screen.queryByRole("button", { name: /Colors/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Switch to new look" }));

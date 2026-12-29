@@ -17,11 +17,11 @@ const KEY = "look";
 const PALETTE_KEY = "palette";
 const listeners = new Set<() => void>();
 
-/** Only environments that set VITE_LOOK_TOGGLE offer the new look. Everywhere else stays classic. */
+/** Environments that set VITE_LOOK_TOGGLE open in the new look and can switch back. Everywhere else stays classic. */
 export const lookToggleEnabled = () => import.meta.env.VITE_LOOK_TOGGLE === "true";
 
 export function getLook(): Look {
-  return lookToggleEnabled() && localStorage.getItem(KEY) === "table" ? "table" : "classic";
+  return lookToggleEnabled() && localStorage.getItem(KEY) !== "classic" ? "table" : "classic";
 }
 
 export const getPalette = (): Palette =>

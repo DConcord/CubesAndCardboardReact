@@ -20,7 +20,7 @@ Toggle VITE_API_URL in ./src/env/.env.development
 
 ## Old and new look
 
-The redesign lives in src/table. Environments with VITE_LOOK_TOGGLE=true (sandbox and dev for now) show a "Switch to new look" button. In the new look, a "Colors" button steps through the trial palettes in src/table/palettes.scss. An "Events" button previews the two pages people see when they have no upcoming events, and goes back to the real events on refresh. The look and colors are remembered in that browser. Everywhere else always shows the old look, even if the browser has a saved choice.
+The redesign lives in src/table. Environments with VITE_LOOK_TOGGLE=true (sandbox and dev for now) open in the new look and show a "Switch to old look" button. In the new look, a "Colors" button steps through the trial palettes in src/table/palettes.scss. An "Events" button previews the two pages people see when they have no upcoming events, and goes back to the real events on refresh. The look and colors are remembered in that browser. Everywhere else always shows the old look, even if the browser has a saved choice. The browser tests use the old look.
 
 ## Branches
 

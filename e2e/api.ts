@@ -3,6 +3,7 @@ import { APIRequestContext, Browser, expect, Page, request } from "@playwright/t
 import { ENVIRONMENTS, EnvName, journalFile, readUser, Role, sessionFile, User, writePrivateFile } from "./environments";
 import type { ExistingGameKnightEvent } from "../src/types/Events";
 import type { AllEmailAlertPreferences, PlayersGroups } from "../src/types/Players";
+import { useOldLook } from "./test";
 
 export const LABEL = "[E2E ";
 
@@ -32,6 +33,7 @@ export class TestApi {
     if (!fs.existsSync(session))
       throw new Error(`No saved session: run \`npm run e2e:login${role === "admin" ? "" : `:${role}`}\``);
     const page = await browser.newPage({ storageState: session, baseURL: url });
+    await page.addInitScript(useOldLook);
     try {
       const user = await openSignedIn(env, page);
       const http = await request.newContext({
