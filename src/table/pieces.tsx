@@ -5,6 +5,7 @@ import Icon from "../components/Icon";
 import { ManagedEventTask, GameKnightEvent } from "../types/Events";
 import { GameTutorials } from "../types/GameTutorials";
 import { dayOfMonth, monthName, weekday } from "./dates";
+import { trimArt, trimmedArt } from "./trimBars";
 import { Viewer } from "../utilities/eventRules";
 
 export type Manage = (task: ManagedEventTask, event?: GameKnightEvent) => void;
@@ -21,21 +22,26 @@ export function Meeple({ className = "" }: { className?: string }) {
 
 /** Box art at any shape, with a blurred copy filling the space around it. */
 export function GameArt({ event, children }: { event: GameKnightEvent; children?: ReactNode }) {
-  const wanted =
-    event.bgg_id && event.bgg_id > 0
-      ? `https://${import.meta.env.VITE_API_URL}/${event.bgg_id}.png`
-      : `/${event.tbd_pic || "coming_soon.png"}`;
+  // Game art sits beside the site, and trimming needs the same address (vite.config.ts passes it on locally)
+  const isGameArt = !!event.bgg_id && event.bgg_id > 0;
+  const original = isGameArt ? `/${event.bgg_id}.png` : `/${event.tbd_pic || "coming_soon.png"}`;
   const [broken, setBroken] = useState("");
-  const src = broken === wanted ? "/coming_soon.png" : wanted;
+  const [, setTrimmed] = useState("");
+  const ready = !isGameArt || broken === original ? undefined : trimmedArt(original);
+  const src = broken === original ? "/coming_soon.png" : ready ?? original;
+  const checking = isGameArt && broken !== original && !ready; // hidden, so the bars never flash up
   return (
-    <div className={`game-art ${event.status === "Cancelled" ? "is-cancelled" : ""}`}>
+    <div className={`game-art ${event.status === "Cancelled" ? "is-cancelled" : ""} ${checking ? "is-checking" : ""}`}>
       <img className="game-art-glow" src={src} alt="" loading="lazy" />
       <img
         className="game-art-box"
         src={src}
         alt={`${gameTitle(event)} art`}
         loading="lazy"
-        onError={() => setBroken(wanted)}
+        onLoad={(e) => {
+          if (checking) trimArt(e.currentTarget, original).then(setTrimmed);
+        }}
+        onError={() => setBroken(original)}
       />
       {children}
       {event.status === "Cancelled" && (

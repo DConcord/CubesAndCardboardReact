@@ -396,6 +396,9 @@ html[data-look="table"] {
     img {
       position: absolute;
     }
+    &.is-checking img {
+      opacity: 0;
+    }
     &.is-cancelled img {
       filter: saturate(0.45) brightness(0.7);
     }
