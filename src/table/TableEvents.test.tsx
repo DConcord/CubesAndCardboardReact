@@ -33,6 +33,18 @@ describe("look toggle", () => {
     expect(document.documentElement.dataset.look).toBeUndefined();
   });
 
+  it("steps through the palettes in the new look only, and remembers the choice", async () => {
+    vi.stubEnv("VITE_LOOK_TOGGLE", "true");
+    const { user } = renderWithProviders(<LookToggle />);
+    expect(screen.queryByRole("button", { name: /Colors/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Switch to new look" }));
+    for (const [shown, next] of [["green", "midnight"], ["midnight", "plum"], ["plum", "charcoal"], ["charcoal", "green"]]) {
+      await user.click(screen.getByRole("button", { name: `Colors: ${shown}` }));
+      expect(document.documentElement.dataset.palette).toBe(next);
+      expect(localStorage.getItem("palette")).toBe(next);
+    }
+  });
+
   it("is unavailable, and ignores a saved choice, where it is not turned on", () => {
     vi.stubEnv("VITE_LOOK_TOGGLE", "");
     setLook("table");

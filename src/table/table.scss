@@ -12,6 +12,15 @@ html[data-look="table"] {
   --cream: #f7ecd6;
   --amber: #f2b84b;
   --on-amber: #23150d;
+  --amber-hover: #ffd07a;
+  --amber-active: #e0a433;
+  --header-line: #55351f;
+  --header-muted: #c3cdb9;
+  --secondary-hover: #55351f;
+  --secondary-line: #6b4a35;
+  --badge-edge: #b99a68;
+  --review: #e9c988;
+  --review-text: #4d3318;
 
   // Light
   --felt: #dce6d3;
@@ -107,12 +116,12 @@ html[data-look="table"] {
     --bs-btn-bg: var(--amber);
     --bs-btn-color: var(--on-amber);
     --bs-btn-border-color: var(--amber);
-    --bs-btn-hover-bg: #ffd07a;
+    --bs-btn-hover-bg: var(--amber-hover);
     --bs-btn-hover-color: var(--on-amber);
-    --bs-btn-hover-border-color: #ffd07a;
-    --bs-btn-active-bg: #e0a433;
+    --bs-btn-hover-border-color: var(--amber-hover);
+    --bs-btn-active-bg: var(--amber-active);
     --bs-btn-active-color: var(--on-amber);
-    --bs-btn-active-border-color: #e0a433;
+    --bs-btn-active-border-color: var(--amber-active);
     --bs-btn-disabled-bg: var(--amber);
     --bs-btn-disabled-color: var(--on-amber);
     --bs-btn-disabled-border-color: var(--amber);
@@ -120,15 +129,15 @@ html[data-look="table"] {
   .btn-secondary {
     --bs-btn-bg: var(--walnut-2);
     --bs-btn-color: var(--cream);
-    --bs-btn-border-color: #6b4a35;
-    --bs-btn-hover-bg: #55351f;
+    --bs-btn-border-color: var(--secondary-line);
+    --bs-btn-hover-bg: var(--secondary-hover);
     --bs-btn-hover-color: var(--cream);
-    --bs-btn-hover-border-color: #6b4a35;
-    --bs-btn-active-bg: #55351f;
+    --bs-btn-hover-border-color: var(--secondary-line);
+    --bs-btn-active-bg: var(--secondary-hover);
     --bs-btn-active-color: var(--cream);
     --bs-btn-disabled-bg: var(--walnut-2);
     --bs-btn-disabled-color: var(--cream);
-    --bs-btn-disabled-border-color: #6b4a35;
+    --bs-btn-disabled-border-color: var(--secondary-line);
   }
   .btn-outline-secondary {
     --bs-btn-color: var(--ink);
@@ -179,7 +188,7 @@ html[data-look="table"] {
   // Header
   .table-header {
     background: var(--walnut);
-    border-bottom: 5px solid #55351f;
+    border-bottom: 5px solid var(--header-line);
     color: var(--cream);
   }
   .table-header-inner {
@@ -233,7 +242,7 @@ html[data-look="table"] {
     margin-right: 12px;
     a,
     a:hover {
-      color: #c3cdb9 !important;
+      color: var(--header-muted) !important;
       font-weight: 600;
       text-decoration: none;
       &.active,
@@ -435,7 +444,7 @@ html[data-look="table"] {
     padding: 6px 11px 7px;
     border-radius: 8px;
     background: var(--cream);
-    box-shadow: 0 3px 0 #b99a68, 0 8px 14px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 3px 0 var(--badge-edge), 0 8px 14px rgba(0, 0, 0, 0.4);
     color: var(--on-amber);
     font-size: 14px;
     font-weight: 700;
@@ -585,7 +594,7 @@ html[data-look="table"] {
     gap: 18px 28px;
     padding: 26px 32px;
     border-radius: 12px;
-    background: #e9c988;
+    background: var(--review);
     color: var(--on-amber);
     .text-button {
       color: inherit;
@@ -605,7 +614,7 @@ html[data-look="table"] {
   }
   .stat {
     min-width: 0;
-    color: #4d3318;
+    color: var(--review-text);
     font-size: 15px;
     strong {
       display: block;
