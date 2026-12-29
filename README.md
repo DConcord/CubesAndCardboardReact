@@ -20,7 +20,7 @@ Toggle VITE_API_URL in ./src/env/.env.development
 
 ## Old and new look
 
-The redesign lives in src/table. Environments with VITE_LOOK_TOGGLE=true (sandbox and dev for now) open in the new look and show a "Switch to old look" button. In the new look, a "Colors" button steps through the trial palettes in src/table/palettes.scss. An "Events" button previews the two pages people see when they have no upcoming events, and goes back to the real events on refresh. The look and colors are remembered in that browser. Everywhere else always shows the old look, even if the browser has a saved choice. The browser tests use the old look.
+The redesign lives in src/table. Environments with VITE_LOOK_TOGGLE=true (sandbox and dev for now) open in the new look and show a "Switch to old look" button. In the new look, a "Colors" button steps through the trial palettes in src/table/palettes.scss. An "Events" button previews the two pages people see when they have no upcoming events, and goes back to the real events on refresh. The look and colors are remembered in that browser. Everywhere else always shows the old look, even if the browser has a saved choice. Most browser tests use the old look; e2e/new-look.spec.ts covers the new one.
 
 ## Branches
 
@@ -59,6 +59,7 @@ Google Chrome must be installed too. The sign-in window uses it, because macOS d
 Sandbox: npm run e2e
 
 - First sign in once with npm run e2e:login (admin). Repeat only if the saved login stops working.
+- It tests the old look, then the new one. npm run e2e:new-look runs only the new-look tests, and must not run at the same time as npm run e2e.
 - npm run e2e:permissions checks that the API refuses players who try admin actions. It also needs npm run e2e:login:player (player), and must not run at the same time as npm run e2e.
 
 Dev: npm run e2e:dev (asks you to sign in every time)

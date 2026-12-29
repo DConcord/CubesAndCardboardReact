@@ -1,5 +1,6 @@
 import { LABEL, openSignedIn, snapshot, TestApi } from "./api";
 import { EnvName } from "./environments";
+import { clickAndSave, dialog, field, submit } from "./eventForm";
 import { expect, Locator, Page, test } from "./test";
 import { formatIsoDate } from "../src/utilities";
 
@@ -40,32 +41,6 @@ test.afterAll(async () => {
 });
 
 const card = (page: Page, text: string) => page.locator(".card").filter({ hasText: text });
-const dialog = (page: Page) => page.getByRole("dialog");
-const field = {
-  date: (form: Locator) => form.getByLabel("Select a date and time"),
-  game: (form: Locator) => form.getByLabel("Game", { exact: true }),
-  bggId: (form: Locator) => form.getByLabel("BGG ID"),
-  host: (form: Locator) => form.getByLabel("Choose Host"),
-  status: (form: Locator) => form.getByLabel("Status"),
-  format: (form: Locator) => form.getByLabel("Choose Format"),
-  spots: (form: Locator) => form.getByLabel("Total Spots"),
-};
-
-/** Clicks a button that writes to the API and fails with the API's own reason if it is rejected. */
-async function clickAndSave(page: Page, button: Locator, path: "/api/event" | "/api/event/rsvp") {
-  const saved = page.waitForResponse(
-    (r) => new URL(r.url()).pathname === path && r.request().method() !== "OPTIONS",
-    { timeout: 45_000 }
-  );
-  await button.click();
-  const response = await saved;
-  expect(response.ok(), `${response.request().method()} ${path}: ${response.status()} ${await response.text()}`).toBe(true);
-}
-
-async function submit(page: Page, buttonName: string) {
-  await clickAndSave(page, dialog(page).getByRole("button", { name: buttonName, exact: true }), "/api/event");
-  await expect(dialog(page)).toBeHidden({ timeout: 30_000 });
-}
 
 /** Opens the event whose card shows `cardText`, edits the form, and saves. */
 async function modify(page: Page, cardText: string, edit: (form: Locator) => Promise<void>) {
