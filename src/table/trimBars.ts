@@ -5,8 +5,11 @@
 
 export type Crop = { x: number; y: number; width: number; height: number };
 
+// Brave shifts a few of the pixels a page reads by one step, to prevent fingerprinting. Allow one step per color
+const NEARLY_BLACK = 3;
+
 /**
- * Finds the API's padding in RGBA pixels: pure black, the same width (within a pixel) on two opposite sides,
+ * Finds the API's padding in RGBA pixels: black, the same width (within a pixel) on two opposite sides,
  * in a square image. Anything else, such as art that is simply dark at one edge, is left alone.
  */
 export function findArt(pixels: Uint8ClampedArray, width: number, height: number): Crop | undefined {
@@ -14,7 +17,7 @@ export function findArt(pixels: Uint8ClampedArray, width: number, height: number
   const size = width;
   const isBlack = (x: number, y: number) => {
     const i = (y * size + x) * 4;
-    return pixels[i] + pixels[i + 1] + pixels[i + 2] === 0;
+    return pixels[i] + pixels[i + 1] + pixels[i + 2] <= NEARLY_BLACK;
   };
   const countBlackLines = (blackAt: (line: number, along: number) => boolean) => {
     let lines = 0;

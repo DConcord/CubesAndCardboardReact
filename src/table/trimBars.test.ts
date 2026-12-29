@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { findArt } from "./trimBars";
 
-/** A black image with lighter art in the given area */
-function image(width: number, height: number, art: { x: number; y: number; width: number; height: number }) {
+/** A black image with lighter art in the given area. Noise shifts some pixels by one step, as Brave does. */
+function image(
+  width: number,
+  height: number,
+  art: { x: number; y: number; width: number; height: number },
+  noise = false
+) {
   const pixels = new Uint8ClampedArray(width * height * 4);
+  if (noise) for (let i = 0; i < pixels.length; i += 7) pixels[i] = 1;
   for (let y = art.y; y < art.y + art.height; y++)
-    for (let x = art.x; x < art.x + art.width; x++) pixels[(y * width + x) * 4] = 1;
+    for (let x = art.x; x < art.x + art.width; x++) pixels[(y * width + x) * 4] = 40;
   return findArt(pixels, width, height);
 }
 
@@ -17,6 +23,11 @@ describe("findArt", () => {
   ])("trims the API's bars from %s", (_name, art) => {
     const found = image(100, 100, art);
     expect(found).toMatchObject(art.x ? { x: art.x, width: art.width, height: 100 } : art);
+  });
+
+  it("trims the bars when the browser adds noise", () => {
+    const art = { x: 0, y: 19, width: 100, height: 61 };
+    expect(image(100, 100, art, true)).toEqual(art);
   });
 
   it.each([
