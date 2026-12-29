@@ -14,6 +14,10 @@ import { NavLink, Outlet } from "react-router";
 
 import { THEME, initTheme, setTheme, resetTheme } from "./Theme";
 import LoginModal from "./LoginModal";
+import LookToggle from "./LookToggle";
+import TableHeader from "../table/TableHeader";
+import type { LayoutContext } from "../table/TableEvents";
+import { useLook } from "../utilities/look";
 import Authenticated, { authenticated } from "../utilities/Authenticated";
 import { PlayerModifySelf } from "../types/Players";
 const ManagePlayerModal = lazy(() => import("./Players").then((module) => ({ default: module.ManagePlayerModal })));
@@ -89,8 +93,17 @@ export default function NavigationBar() {
     expand = "lg";
   }
   const location = useLocation();
+  const look = useLook();
   return (
     <>
+      {look === "table" ? (
+        <TableHeader
+          signIn={handleShowLogin}
+          signOut={handleSignout}
+          openProfile={() => setShowManagePlayer(true)}
+          manageCredentials={handleManageCredentials}
+        />
+      ) : (
       <Navbar
         fixed="top"
         expand={expand ? expand : true}
@@ -255,6 +268,7 @@ export default function NavigationBar() {
           </Navbar.Offcanvas>
         </Container>
       </Navbar>
+      )}
 
       <Modal show={showLogin} onHide={handleCloseLogin} backdrop="static" keyboard={false}>
         <Modal.Body className="text-center">
@@ -280,7 +294,8 @@ export default function NavigationBar() {
           </Suspense>
         </Modal>
       )}
-      <Outlet />
+      <Outlet context={{ signIn: handleShowLogin } satisfies LayoutContext} />
+      <LookToggle />
     </>
   );
 }

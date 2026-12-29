@@ -18,6 +18,10 @@ npm run sandbox
 
 Toggle VITE_API_URL in ./src/env/.env.development
 
+## Old and new look
+
+The redesign lives in src/table. Environments with VITE_LOOK_TOGGLE=true (only sandbox for now) show a "Switch to new look" button. The choice is remembered in that browser. Everywhere else always shows the old look, even if the browser has a saved choice.
+
 ## Branches
 
 Never push directly to the main branch (currently named `master`). Every change reaches it through a pull request from `dev`.
