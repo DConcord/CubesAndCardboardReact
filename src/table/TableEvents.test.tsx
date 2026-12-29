@@ -64,6 +64,18 @@ describe("look toggle", () => {
     expect(screen.getByText("Real Game")).toBeVisible();
   });
 
+  it("opens from one button on phones, stays open while used, and closes on a tap elsewhere", async () => {
+    vi.stubEnv("VITE_LOOK_TOGGLE", "true");
+    const { user } = renderWithProviders(<><p>Page</p><LookToggle /></>);
+    const options = screen.getByRole("button", { name: "Preview options" });
+    expect(options).toHaveAttribute("aria-expanded", "false");
+    await user.click(options);
+    await user.click(screen.getByRole("button", { name: /Colors/ }));
+    expect(options).toHaveAttribute("aria-expanded", "true");
+    await user.click(screen.getByText("Page"));
+    expect(options).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("is unavailable, and ignores a saved choice, where it is not turned on", () => {
     vi.stubEnv("VITE_LOOK_TOGGLE", "");
     setLook("table");
